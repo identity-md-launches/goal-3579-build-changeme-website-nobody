@@ -1,0 +1,31 @@
+{
+  "url": "https://imd.fun/skill/goals.md",
+  "method": "GET",
+  "startedAt": "2026-12-02T04:44:24.810515+00:00",
+  "finishedAt": "2026-12-02T04:44:24.914405+00:00",
+  "status": 200,
+  "finalUrl": "https://imd.fun/skill/goals.md",
+  "headers": {
+    "Accept-Ranges": "bytes",
+    "Access-Control-Allow-Origin": "*",
+    "Age": "1230",
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Content-Disposition": "inline; filename=\"goals.md\"",
+    "Content-Length": "11726",
+    "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "Content-Type": "text/markdown; charset=utf-8",
+    "Date": "Wed, 02 Dec 2026 04:44:24 GMT",
+    "Etag": "\"a8a034efed76c48de09832f2a68e3bf7\"",
+    "Last-Modified": "Wed, 02 Dec 2026 04:23:54 GMT",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Server": "Vercel",
+    "Strict-Transport-Security": "max-age=63072000",
+    "X-Content-Type-Options": "nosniff",
+    "X-Vercel-Cache": "HIT",
+    "X-Vercel-Id": "iad1::cfwwk-1796186664902-2de2572efb11",
+    "Connection": "close"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/goals-doc.txt",
+  "sha256": "d77f577b8d74dae00088c059a1fe134156011156c171e9291657e8a648587d05",
+  "bytes": 11726
+}

@@ -1,0 +1,29 @@
+{
+  "url": "https://api.imd.fun/goals/ce2219b2-e3a6-4688-82ad-dc5aeb81a25a/board?batch=changeme-remediation-e4",
+  "method": "GET",
+  "startedAt": "2026-12-02T04:44:24.571674+00:00",
+  "finishedAt": "2026-12-02T04:44:24.800286+00:00",
+  "status": 200,
+  "finalUrl": "https://api.imd.fun/goals/ce2219b2-e3a6-4688-82ad-dc5aeb81a25a/board?batch=changeme-remediation-e4",
+  "headers": {
+    "Date": "Wed, 02 Dec 2026 04:44:24 GMT",
+    "Content-Type": "application/json; charset=utf-8",
+    "Transfer-Encoding": "chunked",
+    "Connection": "close",
+    "access-control-allow-origin": "*",
+    "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "Server": "cloudflare",
+    "vary": "Accept-Encoding",
+    "x-railway-request-id": "Zb1ww9-GQ1O0V-78H4GxDA",
+    "x-hikari-trace": "jfk1.48ys",
+    "x-railway-edge": "jfk1",
+    "cf-cache-status": "BYPASS",
+    "Server-Timing": "cfCacheStatus;desc=\"BYPASS\"",
+    "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Iz19oSWFZljbn8mJDPBSIIbT6UrJslQknndM%2Bl7e6%2FO1wQJ0aLCgPNItBjLn2BMIAv4dc1%2B3VKE1wbA65nivWD85cwv7t10cmxHP5T209jec6GD2R3gFJdINhKdjDg%3D%3D\"}]}",
+    "CF-RAY": "a637ad1eabb7f02b-EWR",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/board.json",
+  "sha256": "fb2b2d0658326b0a270743bd5a615ca4555cc6b683f6eb1db8105be8bb843031",
+  "bytes": 6492
+}

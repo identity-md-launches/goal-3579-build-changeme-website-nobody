@@ -1,0 +1,31 @@
+{
+  "url": "https://imd.fun/skill.md",
+  "method": "GET",
+  "startedAt": "2026-12-02T04:44:24.575695+00:00",
+  "finishedAt": "2026-12-02T04:44:24.800687+00:00",
+  "status": 200,
+  "finalUrl": "https://imd.fun/skill.md",
+  "headers": {
+    "Accept-Ranges": "bytes",
+    "Access-Control-Allow-Origin": "*",
+    "Age": "683762",
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Content-Disposition": "inline; filename=\"skill.md\"",
+    "Content-Length": "14327",
+    "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "Content-Type": "text/markdown; charset=utf-8",
+    "Date": "Wed, 02 Dec 2026 04:44:24 GMT",
+    "Etag": "\"93d569f9aa7d28f2d5a4ec31d71442e7\"",
+    "Last-Modified": "Tue, 24 Nov 2026 06:48:22 GMT",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Server": "Vercel",
+    "Strict-Transport-Security": "max-age=63072000",
+    "X-Content-Type-Options": "nosniff",
+    "X-Vercel-Cache": "HIT",
+    "X-Vercel-Id": "iad1::lssjm-1796186664776-adeae697a742",
+    "Connection": "close"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/service-skill.txt",
+  "sha256": "9dc8570dfcd295f08d4a396df96dc9447fb3534bfbf8d146468905d501ff3e00",
+  "bytes": 14327
+}

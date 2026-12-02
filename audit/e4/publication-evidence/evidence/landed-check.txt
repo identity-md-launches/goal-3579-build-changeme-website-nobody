@@ -1,0 +1,2 @@
+Landed source comparison: complete body/version files and retry/save/onResult/_order are byte-identical.
+Public example: delivered completion block 26217478 precedes publisher-record naming block 26217481 by 3 blocks; log/API association confirmed.

@@ -1,0 +1,109 @@
+{
+  "reviewedCommit": "183f60ba8cee511c5163ad058d1a141c2dfce78a",
+  "sourceHash": "811385172aa89f875df95590d22c2068ba36100bb17849f71b29957155f42730",
+  "sourceHashScheme": "changeme-source-v1 (62 tracked source, dependency, compiler and configuration inputs; configuration only read)",
+  "reviewer": "IdentityMD E4 publication-evidence worker, independent of production implementation",
+  "independent": true,
+  "scope": "LC-08 and CONFORMANCE-001: emitted request-body service compatibility, payer-owned continuation, named-IPFS/ENS lifecycle and release-child boundary. Not a full contract or frontend security re-review.",
+  "report": "audit/e4/publication-evidence/REPORT.md",
+  "checks": [
+    {
+      "command": "Public GET of the supplied changeme-remediation-e4 board before investigation; public primary-source GETs recorded by collect-primary.py",
+      "outcome": "Retained batch scope/dependencies, goal, empty children list, official service documentation, public parents/results/sites, and Sourcify full-match/source responses with URL/time/status/hash metadata. The missing made-by-chat site and both unknown_label responses were retained as observations, not failed-publication or name-availability proof."
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/snapshot-source.py",
+      "outcome": "Exit 0: reviewed commit pinned; 62 source inputs; sourceHash 811385172aa89f875df95590d22c2068ba36100bb17849f71b29957155f42730; no working-tree byte mismatches. Reviewed Solidity copies retained in scoped evidence."
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/capture-bodies.py",
+      "outcome": "Exit 0: 3 local mock-EVM probes passed, 0 failed/skipped; 12 real Requested-event body variants captured; empty retries equal original requests after overrides. A separate passing reproduction demonstrates that delayed previous-round publication can be irreversibly attributed to a newer successful round. No real payment, callback or authorization is claimed."
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/check-requests.py",
+      "outcome": "Exit 0: 12 emitted variants plus 6 existing fixture controls checked at the unpaid /requests/check endpoint. All HTTP 200, but only 16 had blockers:[]; the two hosted-parent pre-success inputs retained an exact invalid_input blocker requiring ipfs:true. Expected compatibility matrix confirmed, not universal acceptance."
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/collect-chain.py",
+      "outcome": "Exit 0: mainnet block 26540046 pinned by hash; made-by-chat exact-node owner/resolver both absent. Four successful public naming transaction receipts decoded to their recorded CIDs; current example contenthash equals the fourth. Historical eth_call was unavailable: PublicNode HTTP 403 requires personal archive token; dRPC HTTP 403 error code 1010. Exact failed probes retained; historical values come from receipt logs, not claimed archive reads."
+    },
+    {
+      "command": "sh tools/forge-test.sh --out test/scratch/publication-evidence/out --cache-path test/scratch/publication-evidence/cache --match-contract '^(OrderBodyTest|VersionCidsTest|CidCodecTest|ChangemeRecoveryTest|ConformanceAuditTest)$'",
+      "outcome": "Exit 0: 71 passed, 0 failed, 0 skipped. Body, version/CID, recovery and prior conformance regressions only; this is not a full security or browser suite."
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/crosscheck-landed.py",
+      "outcome": "Exit 0: relevant publication functions and complete encoder/version files are byte-identical at newly landed e9dae185bbdccadcfb158ec754c64d9ce4e4677a. Fresh public job/Intake APIs and the pinned landed website-evidence Completed log correlate a delivered completion at block 26217478 with naming at 26217481. This older automatic-hosting example is not exact made-by-chat execution. Direct older-receipt re-fetches returned PublicNode result:null and BlockPI HTTP 403; exact inputs/results retained."
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/verify-evidence.py",
+      "outcome": "Exit 0: response/request hashes, verbatim emitted-body/envelope linkage, rejection matrix, public-head owners, receipt/CID decoding and saved test results verified offline."
+    },
+    {
+      "command": "node tools/check-audit.mjs audit/e4/publication-evidence/findings.json",
+      "outcome": "Exit 0: audit evidence structure valid. Report-format validation establishes completion of this report only, never deployment permission."
+    }
+  ],
+  "findings": [
+    {
+      "id": "LC-08",
+      "severity": "Informational",
+      "title": "Required pre-success named-IPFS override is rejected for a hosted project; foreign-parent checker clearance does not grant continuation ownership",
+      "location": "src/body/OrderBody.sol:34-61; src/Changeme.sol:179-187,278-307,320-321; IMD /requests/check and documented continuation admission",
+      "impact": "The encoder correctly retains ipfs:\"made-by-chat\" before first success and keeps explicit overrides temporary. The service rejects the actual hosted-parent pre-success body because it requires that project's existing name via ipfs:true, which would violate the goal if substituted. Unhosted examples pass checking but remain owned by their recorded paidBy; official service documentation refuses a foreign payer and does not transfer continuation rights. Changeme may pay for an inadmissible override without a refund. A universal arbitrary-parent recovery guarantee cannot be claimed.",
+      "status": "open",
+      "classification": "external service/goal compatibility; original informational severity retained, release-blocking under the goal's no-open-finding rule",
+      "reproduction": [
+        "Run python3 audit/e4/publication-evidence/capture-bodies.py to capture actual local Requested events for open/continue/empty retry/explicit override, including the hosted-parent pre-success body. Then run python3 audit/e4/publication-evidence/check-requests.py.",
+        "POST the exact saved audit/e4/publication-evidence/evidence/request-check/override-before-success-hosted.input.json to https://api.imd.fun/requests/check. It returns HTTP 200 with one invalid_input blocker: this project's site is plain-page-test, and its next version keeps that name: send ipfs: true.",
+        "Compare the accepted unhosted and hosted post-success response owners to the parents' public paidBy fields. Official jobs documentation requires that payer, while verified Intake records the direct msg.sender. Public test parents are compatibility examples, not authorizations or deployable fallback settings."
+      ],
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/emitted-bodies.json; evidence/bodies/; evidence/emission-probe.txt: 12 actual local emitted variants; empty-retry equality and temporary override storage asserted.",
+        "audit/e4/publication-evidence/evidence/request-checks.json: 18 fresh checks, 16 zero-blocker responses and 2 hosted-parent refusals; exact input/response/hash metadata retained per variant.",
+        "audit/e4/publication-evidence/evidence/hosted-parent.json and unhosted-parent.json: completed eligible public heads with distinct foreign paidBy values; one named hosted binding and one site:null.",
+        "audit/e4/publication-evidence/evidence/jobs-doc.txt:100-122 and onchain-doc.txt:564-573: payer-only nontransferable continuation; direct contract caller is paidBy.",
+        "audit/e4/publication-evidence/evidence/intake-match.json; intake-sourcify.json; intake-source.sol.txt:179-196: Sourcify full match and exact msg.sender payer recording."
+      ],
+      "requiredResolution": "Retain the exact pre-success named IPFS and original retry semantics. Obtain authoritative service support for the conflicting case or an explicitly approved goal amendment. Document contract-owned eligible-head admission separately from unpaid checker clearance; do not select a foreign public parent or ipfs:true as a workaround."
+    },
+    {
+      "id": "CONFORMANCE-001",
+      "severity": "Medium",
+      "title": "Pre-build absence is not failed publication; asynchronous named publication still lacks safe round attribution",
+      "location": "src/Changeme.sol:202-205,208-234,291; src/version/VersionCids.sol:46-105,121-130; made-by-chat.identitymd.eth publication lifecycle",
+      "impact": "No executed first Changeme paid-round publication is evidenced, so zero resolver/404 before that round does not establish a failed promised publication. However, public primary records and successful naming receipts show separate build, pinning and ENS-update stages. The contract accepts success independently of naming and cannot bind the current ENS CID to a build round. A local reproduction orders round 2 before round 1 is published, lets round 1 publish, then succeeds round 2 and saves the old CID under round 2. Write-once storage prevents correction. Correct round CIDs and cards are therefore unverified; no paid Changeme incident or callback-ordering guarantee is claimed.",
+      "status": "open",
+      "classification": "publication timing/provenance conformance; prior absence-only rationale narrowed, not treated as a deployment waiver",
+      "reproduction": [
+        "Run python3 audit/e4/publication-evidence/collect-chain.py. Review the pinned mainnet exact-node reads and the four successful public naming receipts/CID decodings. The current made-by-chat node has no exact resolver; public plain-page-test naming occurs after its completed-record/site-created timestamps.",
+        "Run python3 audit/e4/publication-evidence/capture-bodies.py. The passing test_LatePreviousPublicationCanBeAttributedToNewerSuccess in EmissionProbe.sol.txt:78-102 leaves round 1 unpublished through round 2 ordering, publishes the previous CID while round 2 runs, succeeds round 2, and observes save() writing that previous CID irreversibly to round 2.",
+        "Distinguish a pre-first-build absence observation from an admitted paid request's failed publication. Require the latter's exact named-IPFS input, job/site state, pin/naming evidence and callback ordering before claiming that promised hosting succeeded or failed."
+      ],
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/publication-chain.json; evidence/rpc/: mainnet block 26540046 and hash; no exact made-by-chat owner/resolver; public example's current CID matches its fourth naming transaction.",
+        "audit/e4/publication-evidence/evidence/public-first.json, public-second.json, public-third.json and hosted-parent.json: site-created, pinnedAt, namedAt, CID, naming transaction/block and supersession evidence.",
+        "audit/e4/publication-evidence/evidence/rpc/*-naming-receipt.response.json: four successful ContenthashChanged receipts under the same exact public-example node, decoded and matched to service CIDs.",
+        "audit/e4/publication-evidence/EmissionProbe.sol.txt:78-102 and evidence/emission-probe.txt: local delayed-publication misattribution reproduction passed; real public CIDs used as data, with mock callbacks and resolver timing.",
+        "audit/e4/publication-evidence/evidence/made-by-chat-site.meta.json and made-by-chat-label.json: missing live site/label observations; plain-page-test-label.json is also unknown_label despite a real named site, so lookup alone is not reservation evidence.",
+        "audit/e4/publication-evidence/evidence/goal-children.json and goals-doc.txt: no current child; future release can deploy reviewed goal code and host the outer site but does not automatically create a contract-paid inner project.",
+        "audit/e4/publication-evidence/evidence/callback-publication.json; public-callback-intake.json; public-callback-job.json; landed-completed-log.txt: delivered completion precedes publisher-record naming by three blocks in an older public automatic-hosting example, with explicit secondary-capture log provenance and fresh primary-API correlation.",
+        "audit/e4/publication-evidence/evidence/rpc/publicnode-archive-probe.meta.json and drpc-archive-probe.meta.json: historical eth_call HTTP 403 limitations retained; no archive-state read is claimed."
+      ],
+      "requiredResolution": "Keep exact made-by-chat naming, nonblocking 60000-gas ENS reads and SVG fallback. Repair or rule out the reproduced timing/attribution ordering using authoritative service guarantees and goal-preserving implementation/tests; establish exact-node supported contenthash publication and correct cards at each credited CID. Missing content before the first paid build alone is not a defect. An outer release child, unpaid checker or report-format pass cannot supply these future-round guarantees or authorize deployment."
+    }
+  ],
+  "unresolvedIds": ["LC-08", "CONFORMANCE-001"],
+  "deploymentAuthorized": false,
+  "paidOrdersPlaced": false,
+  "namesReserved": false,
+  "otherFindings": "All other goal finding dispositions remain with their owning E4 targets. None is closed or waived by this bounded report.",
+  "limitations": [
+    "Representative actual local emitted bodies were checked; arbitrary future message objectives and paid admission were not certified.",
+    "No deployed Changeme address, live callback, first paid round, contract-owned paid continuation or Changeme screenshot was manufactured.",
+    "The normal contract-owned continuation path is supported by official documentation and verified payer recording, not a paid end-to-end experiment.",
+    "Historical eth_call was unavailable without archive access. Historical ENS values were decoded from successful naming receipts; current state was read at a pinned block.",
+    "Relevant publication source at newer landed commit e9dae185bbdccadcfb158ec754c64d9ce4e4677a was compared byte-for-byte; local tests remain pinned to reviewedCommit. Older callback log was reused from the pinned landed target and cross-checked against fresh primary APIs because direct receipt re-fetch was unavailable.",
+    "The local delayed-publication reproduction is a possible ordering not ruled out by the primary evidence, not a claim that a real Changeme round experienced it."
+  ]
+}

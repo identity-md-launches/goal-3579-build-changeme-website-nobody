@@ -1,0 +1,143 @@
+{
+  "commands": [
+    {
+      "command": "curl -sS --fail-with-body https://api.imd.fun/goals/ce2219b2-e3a6-4688-82ad-dc5aeb81a25a/board?batch=changeme-remediation-e4",
+      "exitCode": 0,
+      "outcome": "Initial board read before repository investigation; later attributed initial/refresh captures are retained.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/board-start.json",
+        "audit/e4/publication-evidence/evidence/board.json"
+      ]
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/collect-primary.py",
+      "exitCode": 0,
+      "outcome": "23 public GET captures at the full invocation; 20 HTTP 200 and 3 expected 404 observations (made-by-chat site, made-by-chat label, public example label). The collector subsequently gained additional explicitly fetched keys; URLs and exact statuses/times are in metadata.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/primary-check.txt"
+      ]
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/collect-primary.py public-callback-job public-callback-intake",
+      "exitCode": 0,
+      "outcome": "2 HTTP 200 primary API captures for the landed website-evidence callback example.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/landed-primary-check.txt",
+        "audit/e4/publication-evidence/evidence/public-callback-job.meta.json",
+        "audit/e4/publication-evidence/evidence/public-callback-intake.meta.json"
+      ]
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/collect-primary.py landed-completed-log",
+      "exitCode": 0,
+      "outcome": "HTTP 200; byte-identical 1017-byte Completed-log fixture fetched from pinned landed commit; SHA-256 checked by crosscheck-landed.py.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/landed-completed-log.meta.json"
+      ]
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/snapshot-source.py",
+      "exitCode": 0,
+      "outcome": "62 inputs; changeme-source-v1 SHA-256 811385172aa89f875df95590d22c2068ba36100bb17849f71b29957155f42730; no byte mismatches.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/source-check.txt",
+        "audit/e4/publication-evidence/evidence/source.json"
+      ]
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/capture-bodies.py",
+      "exitCode": 0,
+      "outcome": "3 local mock tests passed, 0 failed/skipped; 12 emitted variants retained, empty-retry equality asserted, delayed previous-publication misattribution reproduced. No broadcast or real payment.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/emission-check.txt",
+        "audit/e4/publication-evidence/evidence/emission-probe.txt",
+        "audit/e4/publication-evidence/evidence/emitted-bodies.json"
+      ]
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/check-requests.py",
+      "exitCode": 0,
+      "outcome": "18 HTTP 200 responses: 16 empty blocker arrays and 2 exact hosted-parent pre-success invalid_input rejections. Expected compatibility matrix confirmed; refusal is not acceptance.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/request-checks.json",
+        "audit/e4/publication-evidence/evidence/request-check/"
+      ]
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/collect-chain.py",
+      "exitCode": 0,
+      "outcome": "Mainnet snapshot 26540046 pinned; exact made-by-chat resolver absent; four successful public naming receipts decoded and matched to their CIDs. Final collector uses current state plus historical receipts, not unavailable historical eth_call.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/chain-check.txt",
+        "audit/e4/publication-evidence/evidence/publication-chain.json",
+        "audit/e4/publication-evidence/evidence/rpc/"
+      ]
+    },
+    {
+      "command": "sh tools/forge-test.sh --out test/scratch/publication-evidence/out --cache-path test/scratch/publication-evidence/cache --match-contract '^(OrderBodyTest|VersionCidsTest|CidCodecTest|ChangemeRecoveryTest|ConformanceAuditTest)$'",
+      "exitCode": 0,
+      "outcome": "71 passed, 0 failed, 0 skipped on reviewedCommit; not a full test suite or a build of later landed proof changes.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/regression-tests.txt"
+      ]
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/crosscheck-landed.py",
+      "exitCode": 0,
+      "outcome": "Encoder/version files and engine retry/save/onResult/_order byte-identical at e9dae185bbdccadcfb158ec754c64d9ce4e4677a; public delivered completion at block 26217478 precedes publisher-record naming at 26217481. Fresh API/retained log provenance checked.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/landed-check.txt",
+        "audit/e4/publication-evidence/evidence/landed-comparison.json",
+        "audit/e4/publication-evidence/evidence/callback-publication.json"
+      ]
+    },
+    {
+      "command": "python3 audit/e4/publication-evidence/verify-evidence.py",
+      "exitCode": 0,
+      "outcome": "Saved request/response hashes, exact emitted-body/envelope linkage, blocker matrix, parent owners, source snapshot and receipt/CID associations pass offline.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/integrity-check.txt"
+      ]
+    },
+    {
+      "command": "node tools/check-audit.mjs audit/e4/publication-evidence/findings.json",
+      "exitCode": 0,
+      "outcome": "Audit evidence structure valid (9 checks, 2 findings). Report complete; LC-08 and CONFORMANCE-001 remain open. Not permission to deploy.",
+      "evidence": [
+        "audit/e4/publication-evidence/evidence/audit-check.txt"
+      ]
+    }
+  ],
+  "discoveryLimitations": [
+    {
+      "operation": "Historical eth_call of owner(bytes32) at public first naming block minus one",
+      "outcome": "PublicNode HTTP 403: Archive requests require a personal token; dRPC HTTP 403 error code 1010. Replaced historical-state assertions with successful direct naming-receipt decoding.",
+      "exactInputAndResponse": [
+        "audit/e4/publication-evidence/evidence/rpc/publicnode-archive-probe.meta.json",
+        "audit/e4/publication-evidence/evidence/rpc/drpc-archive-probe.meta.json"
+      ]
+    },
+    {
+      "operation": "Older delivered-callback and naming eth_getTransactionReceipt re-fetches",
+      "outcome": "PublicNode HTTP 200 but result:null; BlockPI HTTP 403 error code 1010. Explicitly attributed landed Completed log plus fresh primary API correlation used instead. No claim that this worker re-fetched either old receipt successfully.",
+      "exactInputAndResponse": [
+        "audit/e4/publication-evidence/evidence/callback-rpc/completion.meta.json",
+        "audit/e4/publication-evidence/evidence/callback-rpc/naming.meta.json",
+        "audit/e4/publication-evidence/evidence/callback-rpc/completion-blockpi.meta.json",
+        "audit/e4/publication-evidence/evidence/callback-rpc/naming-blockpi.meta.json"
+      ]
+    },
+    {
+      "operation": "Exploratory Sourcify field selector sources,match,compilation",
+      "outcome": "HTTP 400 invalid_parameter: match is not a valid selector. Corrected to sources and fetched base matching metadata separately; both corrected queries HTTP 200.",
+      "exactInputAndResponse": [
+        "audit/e4/publication-evidence/evidence/intake-sourcify-field-probe.meta.json"
+      ]
+    }
+  ],
+  "unresolvedIds": [
+    "LC-08",
+    "CONFORMANCE-001"
+  ],
+  "boundary": "Only public GET, unpaid /requests/check POST and read-only Ethereum JSON-RPC; no signatures, paid orders, publication, name reservation or deployment."
+}

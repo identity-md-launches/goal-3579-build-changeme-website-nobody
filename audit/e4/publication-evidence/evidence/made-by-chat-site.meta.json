@@ -1,0 +1,26 @@
+{
+  "url": "https://made-by-chat.imd.site",
+  "method": "GET",
+  "startedAt": "2026-12-02T04:44:25.069671+00:00",
+  "finishedAt": "2026-12-02T04:44:25.200305+00:00",
+  "status": 404,
+  "finalUrl": "https://made-by-chat.imd.site",
+  "headers": {
+    "Cache-Control": "no-store",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "Content-Type": "text/html; charset=utf-8",
+    "Date": "Wed, 02 Dec 2026 04:44:25 GMT",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "Server": "railway-hikari",
+    "x-content-type-options": "nosniff",
+    "x-railway-request-id": "mXb1-cspR4Oc8QCUwoOzXw",
+    "Content-Length": "336",
+    "x-hikari-trace": "jfk1.57w5",
+    "x-railway-edge": "jfk1",
+    "vary": "accept-encoding",
+    "Connection": "close"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/made-by-chat-site.txt",
+  "sha256": "76c6c8e3b6e6e11b4ae9041aa325508b8cd0a27f7ddbb74858d8fcb887f08e43",
+  "bytes": 336
+}

@@ -1,0 +1,31 @@
+{
+  "url": "https://imd.fun/docs/llms.txt",
+  "method": "GET",
+  "startedAt": "2026-12-02T04:44:24.811486+00:00",
+  "finishedAt": "2026-12-02T04:44:24.914808+00:00",
+  "status": 200,
+  "finalUrl": "https://imd.fun/docs/llms.txt",
+  "headers": {
+    "Accept-Ranges": "bytes",
+    "Access-Control-Allow-Origin": "*",
+    "Age": "669630",
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Content-Disposition": "inline; filename=\"llms.txt\"",
+    "Content-Length": "174855",
+    "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "Content-Type": "text/plain; charset=utf-8",
+    "Date": "Wed, 02 Dec 2026 04:44:24 GMT",
+    "Etag": "\"aabac80e78a4e3116a312267e32ebf23\"",
+    "Last-Modified": "Tue, 24 Nov 2026 10:43:54 GMT",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Server": "Vercel",
+    "Strict-Transport-Security": "max-age=63072000",
+    "X-Content-Type-Options": "nosniff",
+    "X-Vercel-Cache": "HIT",
+    "X-Vercel-Id": "iad1::wlqw2-1796186664894-cf8801e14fc2",
+    "Connection": "close"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/api-guide.txt",
+  "sha256": "b0b9981aadb8bfae18a4b5c4b1cc1eedb6b0af9c553f6dc3bcb2d1de172ba04a",
+  "bytes": 174855
+}

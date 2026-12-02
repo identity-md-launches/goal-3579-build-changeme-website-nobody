@@ -1,0 +1,27 @@
+{
+  "url": "https://ethereum.public.blockpi.network/v1/rpc/public",
+  "method": "POST",
+  "startedAt": "2026-12-02T04:46:35.059927+00:00",
+  "finishedAt": "2026-12-02T04:46:35.206426+00:00",
+  "requestFile": "audit/e4/publication-evidence/evidence/callback-rpc/completion.request.json",
+  "requestSha256": "0a7d45351f1ce2db92fe1fc51b9428fe7270cf5fe39fd256b1ab325c6184f864",
+  "status": 403,
+  "headers": {
+    "Date": "Wed, 02 Dec 2026 04:46:35 GMT",
+    "Content-Type": "text/plain; charset=UTF-8",
+    "Content-Length": "17",
+    "Connection": "close",
+    "Cache-Control": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+    "Expires": "Thu, 01 Jan 1970 00:00:01 GMT",
+    "Referrer-Policy": "same-origin",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=iaVg7KUI7xMPv8h7F8%2FkdOsiD7dYuYnvdJ13DBdHLmIootf2l1uWVtGr2d%2FKe4P0XXLW57H1HvPOeMmVbGSJ6lMLn8xjd%2FwNf1CbxDsPZydAqlM2X8%2Bi9s0e9k1jX01FZiGpnj6LJk5rV06A34Fu623Q\"}]}",
+    "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "Server": "cloudflare",
+    "CF-RAY": "a637b04e0dd75597-EWR",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/callback-rpc/completion-blockpi.response.txt",
+  "sha256": "2938e9f1284180959e33ab1718d0793a72ff6e4cdb8108c34dcd14e69446de5c",
+  "bytes": 17
+}

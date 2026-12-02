@@ -1,0 +1,2 @@
+Evidence integrity valid: 93 attributed captures, 12 emitted variants, 18 checks (16 clear / 2 blocked), 4 naming receipts; 3 probes and 71 regression tests passed.
+LC-08 and CONFORMANCE-001 remain OPEN; this verifies evidence, not deployment readiness.

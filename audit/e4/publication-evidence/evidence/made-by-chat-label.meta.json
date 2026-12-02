@@ -1,0 +1,28 @@
+{
+  "url": "https://api.imd.fun/sites/by-label/made-by-chat",
+  "method": "GET",
+  "startedAt": "2026-12-02T04:44:25.123844+00:00",
+  "finishedAt": "2026-12-02T04:44:25.215326+00:00",
+  "status": 404,
+  "finalUrl": "https://api.imd.fun/sites/by-label/made-by-chat",
+  "headers": {
+    "Date": "Wed, 02 Dec 2026 04:44:25 GMT",
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": "25",
+    "Connection": "close",
+    "access-control-allow-origin": "*",
+    "Server": "cloudflare",
+    "x-railway-request-id": "v-kf9wH1RtCgq_cAAax-fw",
+    "x-hikari-trace": "jfk1.cv40",
+    "x-railway-edge": "jfk1",
+    "cf-cache-status": "BYPASS",
+    "Server-Timing": "cfCacheStatus;desc=\"BYPASS\"",
+    "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=syRqGQvqgFIWCfAAAdxa5ATiqCeNyqDdWJUD8pc7Vy3HzhKiro33rcvLED4nuPXOgG2Z7Lxax2WeCVOjWZguRxGwDQRRRiJTgyZsZVwtV76kibURGve8P3cUae9WIg%3D%3D\"}]}",
+    "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "CF-RAY": "a637ad217bcf44ce-EWR",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/made-by-chat-label.json",
+  "sha256": "299a5bfe6115454be8c0750f51121f8e064717f1942b1e4f1b1d7880a00d0cf0",
+  "bytes": 25
+}

@@ -1,0 +1,30 @@
+{
+  "url": "https://ethereum-rpc.publicnode.com",
+  "method": "POST",
+  "rpcMethod": "eth_getTransactionReceipt",
+  "startedAt": "2026-12-02T04:29:47.713737+00:00",
+  "finishedAt": "2026-12-02T04:29:47.816362+00:00",
+  "requestFile": "audit/e4/publication-evidence/evidence/rpc/public-second-naming-receipt.request.json",
+  "requestSha256": "c63367cdd26b62639dda56bc47f55c3aa794742c0ddba97ca97bee0b2038db27",
+  "status": 200,
+  "headers": {
+    "Date": "Wed, 02 Dec 2026 04:29:47 GMT",
+    "Content-Type": "application/json",
+    "Content-Length": "1790",
+    "Connection": "close",
+    "access-control-max-age": "1728000",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "vary": "Origin, accept-encoding",
+    "x-envoy-upstream-service-time": "28",
+    "x-pn-region": "ash",
+    "x-pn-datacenter": "ash1",
+    "Server": "cloudflare",
+    "cf-cache-status": "DYNAMIC",
+    "X-Content-Type-Options": "nosniff",
+    "CF-RAY": "a63797b59dc9c6e3-EWR",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/rpc/public-second-naming-receipt.response.json",
+  "sha256": "36fbb8aedc548ad3bf7f6d1ed283834e14b603b9d1d691213573f3327f6f2f39",
+  "bytes": 1790
+}

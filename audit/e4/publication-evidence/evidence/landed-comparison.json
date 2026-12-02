@@ -1,0 +1,13 @@
+{
+  "reviewedCommit": "183f60ba8cee511c5163ad058d1a141c2dfce78a",
+  "landedCommit": "e9dae185bbdccadcfb158ec754c64d9ce4e4677a",
+  "byteEquality": {
+    "retry": true,
+    "save": true,
+    "onResult": true,
+    "_order": true,
+    "OrderBody.sol": true,
+    "VersionCids.sol": true
+  },
+  "limitation": "Local tests remain pinned to reviewedCommit; only listed publication functions and complete encoder/version files were compared to raw source at the landed commit. Proof changes belong to proof-fix."
+}

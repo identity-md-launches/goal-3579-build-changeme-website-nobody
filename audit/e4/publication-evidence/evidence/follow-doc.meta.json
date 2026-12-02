@@ -1,0 +1,31 @@
+{
+  "url": "https://imd.fun/skill/follow.md",
+  "method": "GET",
+  "startedAt": "2026-12-02T04:44:24.802317+00:00",
+  "finishedAt": "2026-12-02T04:44:24.896855+00:00",
+  "status": 200,
+  "finalUrl": "https://imd.fun/skill/follow.md",
+  "headers": {
+    "Accept-Ranges": "bytes",
+    "Access-Control-Allow-Origin": "*",
+    "Age": "580697",
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Content-Disposition": "inline; filename=\"follow.md\"",
+    "Content-Length": "15494",
+    "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "Content-Type": "text/markdown; charset=utf-8",
+    "Date": "Wed, 02 Dec 2026 04:44:24 GMT",
+    "Etag": "\"701b90b4ebfdbe4a34031a7dc34ca713\"",
+    "Last-Modified": "Wed, 25 Nov 2026 11:26:07 GMT",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Server": "Vercel",
+    "Strict-Transport-Security": "max-age=63072000",
+    "X-Content-Type-Options": "nosniff",
+    "X-Vercel-Cache": "HIT",
+    "X-Vercel-Id": "iad1::4hmmk-1796186664882-2a452a35d415",
+    "Connection": "close"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/follow-doc.txt",
+  "sha256": "3eb2782a1b8930d26d2f9b369d177c02dea5d67f5ede3cf599c5e5c49ffbaf09",
+  "bytes": 15494
+}

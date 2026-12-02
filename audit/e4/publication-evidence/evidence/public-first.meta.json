@@ -1,0 +1,32 @@
+{
+  "url": "https://api.imd.fun/jobs/985c7c99-9d62-4484-acee-8df664cf64be",
+  "method": "GET",
+  "startedAt": "2026-12-02T04:44:24.914903+00:00",
+  "finishedAt": "2026-12-02T04:44:25.036762+00:00",
+  "status": 200,
+  "finalUrl": "https://api.imd.fun/jobs/985c7c99-9d62-4484-acee-8df664cf64be",
+  "headers": {
+    "Date": "Wed, 02 Dec 2026 04:44:25 GMT",
+    "Content-Type": "application/json; charset=utf-8",
+    "Transfer-Encoding": "chunked",
+    "Connection": "close",
+    "access-control-allow-origin": "*",
+    "Cache-Control": "public, max-age=30",
+    "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "Server": "cloudflare",
+    "vary": "Accept-Encoding",
+    "x-railway-request-id": "CK585lFoTBSUxAXIH4GxDA",
+    "x-read-cache": "miss",
+    "x-hikari-trace": "jfk1.aghq",
+    "x-railway-edge": "jfk1",
+    "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=r%2FwaA1l3wm%2BlUyTzb9aRKPsDilGXV9IZ%2FLZrk8vOqlaCg8QT8JSVwnC%2Fs48rKDKqu%2B8MVmXdkyEaYfvbz1eA%2FcS4yy0eFxQ3kBudJKXDS2Y3HAuINvzP87wA4rtxvg%3D%3D\"}]}",
+    "last-modified": "Wed, 02 Dec 2026 04:44:25 GMT",
+    "cf-cache-status": "EXPIRED",
+    "Server-Timing": "cfCacheStatus;desc=\"EXPIRED\"",
+    "CF-RAY": "a637ad202d363eb4-EWR",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/public-first.json",
+  "sha256": "3fe0ec2fcf23a21f2a121c3a25b4d9b2d7c4acc63b42e6350176a78e1b01eb6f",
+  "bytes": 7633
+}

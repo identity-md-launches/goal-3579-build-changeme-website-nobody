@@ -1,0 +1,31 @@
+{
+  "url": "https://imd.fun/skill/onchain.md",
+  "method": "GET",
+  "startedAt": "2026-12-02T04:44:24.801075+00:00",
+  "finishedAt": "2026-12-02T04:44:24.894094+00:00",
+  "status": 200,
+  "finalUrl": "https://imd.fun/skill/onchain.md",
+  "headers": {
+    "Accept-Ranges": "bytes",
+    "Access-Control-Allow-Origin": "*",
+    "Age": "580697",
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Content-Disposition": "inline; filename=\"onchain.md\"",
+    "Content-Length": "36635",
+    "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "Content-Type": "text/markdown; charset=utf-8",
+    "Date": "Wed, 02 Dec 2026 04:44:24 GMT",
+    "Etag": "\"25a459a713f885f5410769019515bfe7\"",
+    "Last-Modified": "Wed, 25 Nov 2026 11:26:07 GMT",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Server": "Vercel",
+    "Strict-Transport-Security": "max-age=63072000",
+    "X-Content-Type-Options": "nosniff",
+    "X-Vercel-Cache": "HIT",
+    "X-Vercel-Id": "iad1::c8qch-1796186664880-178877f6fa10",
+    "Connection": "close"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/onchain-doc.txt",
+  "sha256": "b4fc097c67b8816883a459388340b4afe5039aca39090453039902d73fb0b6b0",
+  "bytes": 36635
+}

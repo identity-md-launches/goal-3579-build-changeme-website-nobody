@@ -1,0 +1,26 @@
+{
+  "url": "https://sourcify.dev/server/v2/contract/1/0xa43e6f75ee006411f79ac1c84120606c2330de82",
+  "method": "GET",
+  "startedAt": "2026-12-02T04:44:25.222013+00:00",
+  "finishedAt": "2026-12-02T04:44:25.300833+00:00",
+  "status": 200,
+  "finalUrl": "https://sourcify.dev/server/v2/contract/1/0xa43e6f75ee006411f79ac1c84120606c2330de82",
+  "headers": {
+    "x-powered-by": "Express",
+    "access-control-allow-origin": "*",
+    "x-cloud-trace-context": "0b40af38d2606505bf197d7d50db6a1c",
+    "server": "Google Frontend",
+    "Content-Length": "190",
+    "via": "1.1 google",
+    "Date": "Wed, 02 Dec 2026 04:30:24 GMT",
+    "ETag": "W/\"be-ZZn91eb1GlQkl9X/hCVmOYEx5JY\"",
+    "Content-Type": "application/json; charset=utf-8",
+    "Age": "841",
+    "Cache-Control": "public,max-age=3600",
+    "Alt-Svc": "h3=\":443\"; ma=2592000",
+    "Connection": "close"
+  },
+  "bodyFile": "audit/e4/publication-evidence/evidence/intake-match.json",
+  "sha256": "2c3a653f984cb86b65ced559e1848b23518d96fff900f5e95e65389946f057ea",
+  "bytes": 190
+}
