@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "c9a2e73f708850708bfaeac30c5177ed3704e368",
+  "determination": "No qualifying public non-broadcast rehearsal or same-contract-payer paid website continuation found",
+  "unresolved": [
+    "GATE-ORDER-01",
+    "LC-08",
+    "LC-10",
+    "E4P-01",
+    "CONFORMANCE-001",
+    "exact inner round publication and outer hosted acceptance"
+  ],
+  "websiteBuyerRequests": [
+    "0xea3842522083e607f8035f252a37ae573a029181bb0b085dd2df1ca4577b596c",
+    "0x678aae24e3b4287226a15663f0583b110c33f4b7a4325f23a9bc190b1275dec5",
+    "0x580901b6f62a29c95fd77f2cac4f958eb3722cc76599797f2c2a6eaf80bea4cc",
+    "0x7365fc0d0ec22d94208518f843e03f44cc9a5c4988e0920baae5f0aaa3ccf228",
+    "0x100c844f43de2eb648bd1e09af3e0fb5d645e2fae2b14a51a13508dc52d2beec",
+    "0x5da9726c123f7804d7f8210abfc205f180903315136253d5582b41a04f6f2a60",
+    "0xccd4fbe8b9d02876dd1462a9349fefa8e1d00e031e8f650eb9283bd2a364669b"
+  ],
+  "e4Controls": {
+    "hostedPayer": "0xb9aae5df8205c0393e58782cd437bdeb94f1421d",
+    "unhostedPayer": "0x83027ad9d0d5374335086c539dadd1db983441b0",
+    "head": "4c4b6b52-15da-498c-8548-54561a2a340f"
+  },
+  "e4Projects": [
+    {
+      "candidate": "public-first",
+      "jobReference": "audit/e4/publication-evidence/evidence/public-first.json",
+      "payer": "0xb9aae5df8205c0393e58782cd437bdeb94f1421d",
+      "actionInferredFromLineage": "job.open",
+      "parent": null,
+      "head": "4c4b6b52-15da-498c-8548-54561a2a340f",
+      "resultHash": null,
+      "rawProof": null,
+      "publication": {
+        "ensName": "plain-page-test.identitymd.eth",
+        "eventCid": "bafybeiapzxe5kdlbb4k7b6opz7uqqsitwkckvbs7yknef77oxjsuuxch6a",
+        "namingTxHash": "0xcffedd34ed82eef6e3de51dc9e0782ed571f73ae14703428a371f87231c5b84d",
+        "blockNumber": 26532228
+      },
+      "namingReceiptReference": "audit/e4/publication-evidence/evidence/rpc/public-first-naming-receipt.response.json"
+    },
+    {
+      "candidate": "public-second",
+      "jobReference": "audit/e4/publication-evidence/evidence/public-second.json",
+      "payer": "0xb9aae5df8205c0393e58782cd437bdeb94f1421d",
+      "actionInferredFromLineage": "job.continue",
+      "parent": "985c7c99-9d62-4484-acee-8df664cf64be",
+      "head": "4c4b6b52-15da-498c-8548-54561a2a340f",
+      "resultHash": null,
+      "rawProof": null,
+      "publication": {
+        "ensName": "plain-page-test.identitymd.eth",
+        "eventCid": "bafybeicopv4dllh2nswjsizicledwnmizstu4wprlpokzgzesx3x3njthe",
+        "namingTxHash": "0x6aef75ae8afb2aa0ca8a42bec882c5b782ec6edef76ecb895543ce6950c40104",
+        "blockNumber": 26532381
+      },
+      "namingReceiptReference": "audit/e4/publication-evidence/evidence/rpc/public-second-naming-receipt.response.json"
+    },
+    {
+      "candidate": "public-third",
+      "jobReference": "audit/e4/publication-evidence/evidence/public-third.json",
+      "payer": "0xb9aae5df8205c0393e58782cd437bdeb94f1421d",
+      "actionInferredFromLineage": "job.continue",
+      "parent": "2ed876f2-1c4e-44c3-ab06-e78121d374f8",
+      "head": "4c4b6b52-15da-498c-8548-54561a2a340f",
+      "resultHash": null,
+      "rawProof": null,
+      "publication": {
+        "ensName": "plain-page-test.identitymd.eth",
+        "eventCid": "bafybeigexrqdnhj3rczjeqhhmk3iib7xmecyeegmacqdo4ahaag5w62cze",
+        "namingTxHash": "0x48ec93ef422b37fa6666876e6252e08a304bf2b5fbbe04da1c52d9f7a0e98770",
+        "blockNumber": 26532779
+      },
+      "namingReceiptReference": "audit/e4/publication-evidence/evidence/rpc/public-third-naming-receipt.response.json"
+    },
+    {
+      "candidate": "hosted-parent",
+      "jobReference": "audit/e4/publication-evidence/evidence/hosted-parent.json",
+      "payer": "0xb9aae5df8205c0393e58782cd437bdeb94f1421d",
+      "actionInferredFromLineage": "job.continue",
+      "parent": "ff5d961e-1349-4d9f-9975-a7a4a68cd7c1",
+      "head": "4c4b6b52-15da-498c-8548-54561a2a340f",
+      "resultHash": null,
+      "rawProof": null,
+      "publication": {
+        "ensName": "plain-page-test.identitymd.eth",
+        "eventCid": "bafybeid5s3c4nuo66cxlxuq3vhhgax5eccewtepgnn2nhvjw45ltwerdzy",
+        "namingTxHash": "0x96737cd669229dd45e98b2bedab704a3b4a943c6a9b9d11a78e47d926c8e932e",
+        "blockNumber": 26536171
+      },
+      "namingReceiptReference": "audit/e4/publication-evidence/evidence/rpc/hosted-parent-naming-receipt.response.json"
+    },
+    {
+      "candidate": "unhosted-parent",
+      "jobReference": "audit/e4/publication-evidence/evidence/unhosted-parent.json",
+      "payer": "0x83027ad9d0d5374335086c539dadd1db983441b0",
+      "actionInferredFromLineage": "job.open",
+      "parent": null,
+      "head": "6c283b0c-103c-43a4-a4f8-bb78284b009e",
+      "resultHash": null,
+      "rawProof": null,
+      "publication": null,
+      "namingReceiptReference": null
+    }
+  ],
+  "references": [
+    {
+      "path": "audit/e4/publication-evidence/evidence/onchain-doc.txt",
+      "source": "https://imd.fun/skill/onchain.md",
+      "sha256": "b4fc097c67b8816883a459388340b4afe5039aca39090453039902d73fb0b6b0"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/jobs-doc.txt",
+      "source": "https://imd.fun/skill/jobs.md",
+      "sha256": "fd3e973b842af94152c2e9b214377dd0f01450b094a79574933e5597b35b953a"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/follow-doc.txt",
+      "source": "https://imd.fun/skill/follow.md",
+      "sha256": "3eb2782a1b8930d26d2f9b369d177c02dea5d67f5ede3cf599c5e5c49ffbaf09"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/api-guide.txt",
+      "source": "https://imd.fun/docs/llms.txt",
+      "sha256": "b0b9981aadb8bfae18a4b5c4b1cc1eedb6b0af9c553f6dc3bcb2d1de172ba04a"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/openapi.json",
+      "source": "https://api.imd.fun/openapi.json",
+      "sha256": "9b04c386ad9529e2d80681d3c8581d0223e5184748cf49ec04eeb90af5056377"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/goals-doc.txt",
+      "source": "https://imd.fun/skill/goals.md",
+      "sha256": "d77f577b8d74dae00088c059a1fe134156011156c171e9291657e8a648587d05"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/intake-source.sol.txt",
+      "source": "https://sourcify.dev/server/v2/contract/1/0xa43e6f75ee006411f79ac1c84120606c2330de82?fields=sources",
+      "sha256": "e182cadac8c65d9f8dc0d637654e41bb05d6c124eaad49a180380c0c457d4ee9"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/publication-chain.json",
+      "source": "https://ethereum-rpc.publicnode.com",
+      "sha256": "c59e77313c7b87700f002ab3c3c6826a1b5af96143fca20a2b02aaa6b8cb0e3d"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/public-first.json",
+      "source": "https://api.imd.fun/jobs/985c7c99-9d62-4484-acee-8df664cf64be",
+      "sha256": "3fe0ec2fcf23a21f2a121c3a25b4d9b2d7c4acc63b42e6350176a78e1b01eb6f"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/rpc/public-first-naming-receipt.response.json",
+      "source": "https://ethereum-rpc.publicnode.com",
+      "sha256": "7fbdf41bb78fe75cdf87189312008b6df1b183e9984412e563f9eb09df59a5ef"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/public-second.json",
+      "source": "https://api.imd.fun/jobs/2ed876f2-1c4e-44c3-ab06-e78121d374f8",
+      "sha256": "c4e9fa9581b8ef536cad85c910dd98368c1878a206d38b01724dad31536feaca"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/rpc/public-second-naming-receipt.response.json",
+      "source": "https://ethereum-rpc.publicnode.com",
+      "sha256": "36fbb8aedc548ad3bf7f6d1ed283834e14b603b9d1d691213573f3327f6f2f39"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/public-third.json",
+      "source": "https://api.imd.fun/jobs/ff5d961e-1349-4d9f-9975-a7a4a68cd7c1",
+      "sha256": "8d3de756c1a4a2311725ea894c60aeea510b932648ed45cb4b8ecbce0e3ab3c0"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/rpc/public-third-naming-receipt.response.json",
+      "source": "https://ethereum-rpc.publicnode.com",
+      "sha256": "671a914fcdb89e284705ec93b0215f88866e1c7494b1f3c3040379c5d36ddae1"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/hosted-parent.json",
+      "source": "https://api.imd.fun/jobs/4c4b6b52-15da-498c-8548-54561a2a340f",
+      "sha256": "bf5bbe9b75406b4e2e3de7495f64c98a96a11793b621086c6a4c78de47984f15"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/rpc/hosted-parent-naming-receipt.response.json",
+      "source": "https://ethereum-rpc.publicnode.com",
+      "sha256": "1faa48b8594f67d872ca4086ac9eb354c4b92fa7988ae6b5868b2d49a99f2b7a"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/unhosted-parent.json",
+      "source": "https://api.imd.fun/jobs/6c283b0c-103c-43a4-a4f8-bb78284b009e",
+      "sha256": "e20ef431e3abd9aa8d665e67dd6630557304edcb1477a944e2838d82f66df87c"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/hosted-result.json",
+      "source": "https://api.imd.fun/jobs/4c4b6b52-15da-498c-8548-54561a2a340f/result",
+      "sha256": "32b00430e02b3f04c99acf0ba869cabd4f35c0745e7a208e74f7079c7e10dadc"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/request-check/open.input.json",
+      "source": "https://api.imd.fun/requests/check",
+      "sha256": "a37d9c9f77e3e53292a9127e67fd7557db0ec3837e9dc33b6d50990ce78aca71"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/request-check/continue.input.json",
+      "source": "https://api.imd.fun/requests/check",
+      "sha256": "5577b056d5b020f6a1dbbe4f9ef7b1edac7090815e6f152f64273eb1b5ab4afd"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/request-check/override-before-success-hosted.input.json",
+      "source": "https://api.imd.fun/requests/check",
+      "sha256": "1fcb1c7bac3b5d6ef6e797d268a9e93ef69d0f8e50d10d82d2f06fd9dc7dd0f4"
+    },
+    {
+      "path": "audit/e4/publication-evidence/evidence/request-check/override-before-success-unhosted.input.json",
+      "source": "https://api.imd.fun/requests/check",
+      "sha256": "c14316acc8ca6ee0cb259b3a0c6742a25b6d40e25189f937c5ad9086b7da507e"
+    },
+    {
+      "path": "audit/e4/website-evidence/fixtures/83037b2a-result.json",
+      "source": "https://imd-ipfs.xyz/ipfs/bafybeidl3kw6benbdlcuivwgkfxblvqq2qk25xxocfet7elunazcsclypa/result.json",
+      "sha256": "8cf9f2d2cb0037b7d3cdbe27f91a10c5cc71b143f3db491068e140efcd27f5b2"
+    },
+    {
+      "path": "audit/e4/website-evidence/fixtures/job-result-api.json",
+      "source": "https://api.imd.fun/jobs/83037b2a-00ec-4f10-9019-d80d9ac76f6d/result",
+      "sha256": "781739a4f9cb941f2f7457f7c418e8edf2f9f3c637ac697cdfa557768df87437"
+    },
+    {
+      "path": "audit/e4/website-evidence/fixtures/requested-log.json",
+      "source": "https://ethereum-rpc.publicnode.com",
+      "sha256": "f6c006b9fdd292e6f77df575e9e7da0ec17a009b1f056052865d5aa2739a5473"
+    },
+    {
+      "path": "audit/e4/website-evidence/fixtures/completed-log.json",
+      "source": "https://ethereum-rpc.publicnode.com",
+      "sha256": "5e9e4402a9a03db0cfe3f3eba7b2ad8a7765d2dbf4f858842a4d7be374a484a3"
+    },
+    {
+      "path": "audit/e4/gate-review/findings.json",
+      "source": "https://github.com/identity-md-launches/goal-3579-build-changeme-website-nobody/blob/c9a2e73f708850708bfaeac30c5177ed3704e368/audit/e4/gate-review/findings.json",
+      "sha256": "fd745ebe5ff113d816e96c51fb40f9d74e3408cf33cb8c0279be95a15a430f7f"
+    },
+    {
+      "path": "audit/e4/final/REPORT.md",
+      "source": "https://github.com/identity-md-launches/goal-3579-build-changeme-website-nobody/blob/c9a2e73f708850708bfaeac30c5177ed3704e368/audit/e4/final/REPORT.md",
+      "sha256": "30ce990c0d4f537d2f1bca6b1dd1ee90bc928256e24a05f81b469cd56e9b8cda"
+    },
+    {
+      "path": "audit/e4/website-evidence/REPORT.md",
+      "source": "https://github.com/identity-md-launches/goal-3579-build-changeme-website-nobody/blob/c9a2e73f708850708bfaeac30c5177ed3704e368/audit/e4/website-evidence/REPORT.md",
+      "sha256": "ac95d089ab6f2b606537fd60f3d72442e8f904ed7653edb5e906f795f2c27cb8"
+    },
+    {
+      "path": "audit/e5/service/records.json",
+      "source": "https://etherscan.io/address/0x2fc2ca1b6accec8cbe479c4eb970c67af4bdd748",
+      "sha256": "fa02867108bbc1df2fcafc6c9a280a5b6bdd0fddc1e59b3f08d5ea1031b16dc1"
+    },
+    {
+      "path": "audit/e5/service/REPORT.md",
+      "source": "https://api.imd.fun/goals/ce2219b2-e3a6-4688-82ad-dc5aeb81a25a/board?batch=changeme-prerelease-e5",
+      "sha256": "ece4655e34035c178634f6dc2e16df32b159079c58448894bb1099eacad03771"
+    }
+  ]
+}
