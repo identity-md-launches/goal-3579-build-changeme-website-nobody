@@ -365,7 +365,7 @@ contract ChangemeHostileTest is Test {
         assertEq(intake.nonce(), 0);
     }
 
-    function test_FailingEnsReadsLeaveOrderLiveAndSaveAvailable() public {
+    function test_FailingEnsReadsLeaveOrderLive() public {
         _add(0, true, "");
         _success(game.roundRequestId(1));
         _point(address(new GasBurningResolver()));
@@ -382,8 +382,8 @@ contract ChangemeHostileTest is Test {
         assertEq(game.versionCid(1), "");
         resolver.setContenthash(game.VERSION_NODE(), CID_A);
         _point(address(resolver));
-        assertTrue(game.save());
-        assertEq(game.versionCid(1), B32_A);
+        assertFalse(game.save());
+        assertEq(game.versionCid(1), "");
         assertEq(game.versionCid(2), "");
     }
 
@@ -430,16 +430,43 @@ contract ChangemeHostileTest is Test {
         assertEq(message, "a small wish!");
     }
 
-    function test_SaveDoesNotBackfillAnOlderSuccessfulRound() public {
+    function test_RevertedSuccessorOrderLeavesSnapshotWindowOpen() public {
         _add(0, true, "");
         _success(game.roundRequestId(1));
+
+        _replace(address(intake), IIntake.requestWithFailure.selector, 1, 0);
+        vm.expectRevert(Changeme.InvalidRequestId.selector);
         _add(0, true, PROOF);
-        _success(game.roundRequestId(2));
-        resolver.setContenthash(game.VERSION_NODE(), CID_B);
+        assertEq(game.roundRequestId(2), bytes32(0));
+
+        resolver.setContenthash(game.VERSION_NODE(), CID_A);
         assertTrue(game.save());
-        assertEq(game.lastVersionRound(), 2);
+        assertEq(game.versionCid(1), B32_A);
+    }
+
+    function test_LatePreviousPublicationKeepsAmbiguousCardsOnchain() public {
+        _add(0, true, "");
+        _success(game.roundRequestId(1));
+        assertFalse(game.save());
+        string memory firstSvg = game.tokenURI(1);
+
+        _add(0, true, PROOF);
+        string memory secondSvg = game.tokenURI(2);
+        resolver.setContenthash(game.VERSION_NODE(), CID_A);
+        assertFalse(game.save()); // Either round could have published during the build.
+
+        _success(game.roundRequestId(2));
+        assertFalse(game.save()); // Round 1's late CID must never be assigned to round 2.
+        resolver.setContenthash(game.VERSION_NODE(), CID_B);
+        assertFalse(game.save()); // Another ENS update still carries no round identity.
+        assertEq(game.lastVersionRound(), 0);
         assertEq(game.versionCid(1), "");
-        assertEq(game.versionCid(2), B32_B);
+        assertEq(game.versionCid(2), "");
+        assertEq(game.tokenURI(1), firstSvg);
+        assertEq(game.tokenURI(2), secondSvg);
+        _add(0, true, PROOF);
+        assertNotEq(game.roundRequestId(3), bytes32(0));
+        assertEq(game.lastVersionRound(), 0);
     }
 
     function _assertMetadata(uint256 id, uint256 round, string memory image) private view {

@@ -1,0 +1,1 @@
+{"action":"job.continue","kind":"website","plan":[],"owner":null,"project":null,"facts":[],"judged":false,"blockers":[{"code":"invalid_input","detail":"this project's site is plain-page-test, and its next version keeps that name: send ipfs: true"}],"suggestions":[]}

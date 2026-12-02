@@ -33,13 +33,13 @@ What mainnet showed on 2026-12-02 (block ~26,539,293, through a public RPC):
 - `cast estimate` of `PublicResolver.contenthash(node)` was 27,4xx gas. That is about 6,400 gas of
   execution on top of the 21,000 base cost, so a real read sits well inside 60,000.
 
-**Unresolved:** until the IMD side gives `made-by-chat.identitymd.eth` a resolver and a contenthash,
+An absent resolver is an expected state before the first paid build. Until the IMD side gives `made-by-chat.identitymd.eth` a resolver and a contenthash,
 every read returns "no CID". The contract handles that safely: no CID is stored and cards keep
 their onchain SVG. Reads follow the registry record of the exact node. ENSIP-10 wildcard and
 CCIP-read (offchain) resolvers are not followed, because offchain data cannot be read from a
 transaction, and a wildcard walk would not fit the 60,000 budget reliably. If IMD publishes this
-name only through a wildcard or offchain resolver, the engine will never store a CID. That must be
-settled before launch.
+name only through a wildcard or offchain resolver, the engine will never store a CID.
+Exact-node publication by the contract-owned project remains an open release gate.
 
 ## Reading: one call capped at 60,000 gas
 
@@ -94,6 +94,20 @@ lowercase, unpadded): `bafy...`, ready for `ipfs://{CID}/cards/{ROUND}.png`.
    `VersionSaved(round, cidString)`.
 
 ### How the engine uses it
+
+The ordering and public save paths are available until a successor order overtakes
+an unsaved success. The engine first attempts its ordinary ordering-time snapshot.
+If the preceding success still has no CID, this closes automatic version snapshots
+for the rest of the lineage. Existing CIDs stay immutable, and cards without a CID
+retain their SVG. Orders and callbacks continue. A reverted order rolls back both
+the snapshot and the decision to close the window.
+
+The exact-node ENS record supplies only a current CID. A later update could belong
+to either build, and the order of ENS updates supplies no authenticated round mapping.
+This guard prevents assigning a delayed previous CID to a newer round. A temporary
+ENS failure at the order boundary can trigger the guard. Correct and complete
+attribution across this boundary needs authenticated per-round publication data or
+a service ordering guarantee. See [CONFORMANCE-001](../audit/e4/publication-repair/REPORT.md).
 
 - **At ordering time** (`add` that orders a build, `retry`, `recoverProof`), it calls
   `_saveVersionCid(lastBuiltRound)`, where `lastBuiltRound` is the last round whose build

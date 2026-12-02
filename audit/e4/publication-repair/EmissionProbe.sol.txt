@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+// Copied to test/scratch/publication-repair/ by capture-bodies.py.
+// Local mocks only: no RPC fork, signing, broadcasting, or real payments.
+import {Test, Vm} from "forge-std/Test.sol";
+import {Changeme} from "../../../src/Changeme.sol";
+import {IntakeConfig, IIntake} from "../../../src/intake/IIntake.sol";
+import {MockIMD} from "../../mocks/MockIMD.sol";
+import {MockIntake} from "../../mocks/MockIntake.sol";
+
+contract PublicationEmissionProbe is Test {
+    Changeme game;
+    MockIntake intake;
+    MockIMD imd;
+    bytes constant HOSTED = "4c4b6b52-15da-498c-8548-54561a2a340f";
+    bytes constant UNHOSTED = "6c283b0c-103c-43a4-a4f8-bb78284b009e";
+    bytes proof = hex"__PUBLIC_RESULT_HEX__";
+    uint256 constant PRICE = 0.5 ether;
+
+    function setUp() public {
+        vm.warp(20_000);
+        vm.etch(IntakeConfig.INTAKE, address(new MockIntake(address(this), address(this))).code);
+        vm.etch(IntakeConfig.IMD, address(new MockIMD()).code);
+        intake = MockIntake(IntakeConfig.INTAKE);
+        imd = MockIMD(IntakeConfig.IMD);
+        intake.setPayTo(address(this));
+        intake.setWriter(address(this));
+        intake.setCallbackGas(200_000);
+        intake.setPrice(IntakeConfig.ACTION_JOB_OPEN, address(imd), PRICE);
+        intake.setPrice(IntakeConfig.ACTION_JOB_CONTINUE, address(imd), PRICE);
+        game = new Changeme();
+        imd.mint(address(this), 100 * PRICE);
+        imd.approve(address(game), 100 * PRICE);
+    }
+
+    function test_EmittedVariantMatrix() public {
+        _capture("open", false, "");
+        _fail();
+        _capture("empty-retry-before-success", true, "");
+        _fail();
+        _capture("override-before-success-unhosted", true, UNHOSTED);
+        assertEq(game.originalParent(1), bytes(""));
+        _fail();
+        _capture("override-before-success-hosted", true, HOSTED);
+        assertEq(game.originalParent(1), bytes(""));
+        _fail();
+        _capture("empty-retry-after-pre-success-overrides", true, "");
+        bytes32 id = game.roundRequestId(1);
+        // The public result bytes are real; this callback and hash association are MOCKED.
+        intake.complete(id, 0, keccak256(proof), "local-test", abi.encode(id, keccak256(proof), "local-test"));
+        assertEq(game.lastSuccessfulRound(), 1);
+        _capture("continue", false, proof);
+        assertEq(game.originalParent(2), HOSTED);
+        _fail();
+        _capture("empty-retry-after-success", true, "");
+        _fail();
+        _capture("override-after-success-hosted", true, HOSTED);
+        _fail();
+        _capture("override-after-success-unhosted", true, UNHOSTED);
+        assertEq(game.originalParent(2), HOSTED);
+        _fail();
+        _capture("empty-retry-after-post-success-overrides", true, "");
+        assertEq(game.originalParent(2), HOSTED);
+    }
+
+    function test_OpenAfterSkippedFirstRound() public {
+        _capture("initial-open-before-skip", false, "");
+        _fail();
+        vm.warp(block.timestamp + 1 days);
+        game.skip();
+        assertEq(game.currentRound(), 2);
+        assertEq(game.lastSuccessfulRound(), 0);
+        _capture("open-after-skip-before-success", false, "");
+    }
+
+    function test_RecoveryOrder() public {
+        game.add("blue background.", true, "");
+        bytes32 id = game.roundRequestId(1);
+        intake.complete(id, 0, keccak256(proof), "local-test", abi.encode(id, keccak256(proof), "local-test"));
+        game.add("blue background.", false, "");
+        vm.warp(game.proofRecoveryAt());
+        vm.recordLogs();
+        game.recoverProof(proof);
+        _record("recovery");
+        assertEq(game.originalParent(2), HOSTED);
+    }
+
+    function _fail() private {
+        bytes32 id = game.roundRequestId(game.currentRound());
+        intake.complete(id, 2, bytes32("failed"), "", abi.encode(id, uint8(2), bytes32("failed"), uint16(0), uint16(0), bytes("")));
+    }
+
+    function _capture(string memory variant, bool retrying, bytes memory argument) private {
+        vm.recordLogs();
+        if (retrying) game.retry(argument);
+        else game.add("blue background.", true, argument);
+        _record(variant);
+    }
+
+    function _record(string memory variant) private {
+        Vm.Log[] memory entries = vm.getRecordedLogs();
+        uint256 matched;
+        for (uint256 i; i < entries.length; ++i) {
+            Vm.Log memory entry = entries[i];
+            if (entry.emitter != address(intake) || entry.topics[0] != IIntake.Requested.selector) continue;
+            assertEq(entry.topics[1], game.roundRequestId(game.currentRound()));
+            assertEq(address(uint160(uint256(entry.topics[2]))), address(game));
+            (bytes memory body, address target, bytes4 callback, address asset, uint256 amount) =
+                abi.decode(entry.data, (bytes, address, bytes4, address, uint256));
+            assertEq(target, address(game));
+            assertEq(callback, game.onResult.selector);
+            assertEq(asset, address(imd));
+            assertEq(amount, PRICE);
+            assertEq(intake.failureSelectorOf(entry.topics[1]), game.onFailure.selector);
+            // Action is independently recorded from the indexed Requested topic.
+            emit log_named_bytes(string.concat("E4_ACTION_", variant), abi.encodePacked(entry.topics[3]));
+            emit log_named_bytes(string.concat("E4_BODY_", variant), body);
+            ++matched;
+        }
+        assertEq(matched, 1);
+    }
+}

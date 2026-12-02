@@ -66,6 +66,12 @@ They also cover the ASCII alphabet, message bounds, malformed parents, slot orde
 skipped initial rounds and the maximum round number.
 The recovery input and its result are recorded in [the repair report](../audit/repairs/REPORT.md).
 
+The [current engine-emitted receipts](../audit/e4/publication-repair/evidence/request-checks.json)
+cover 13 order paths, including recovery and empty retries after explicit overrides. Each
+receipt links the exact emitted body, checker envelope and response by SHA-256 through the
+[body manifest](../audit/e4/publication-repair/evidence/emitted-bodies.json).
+The hosted-parent pre-success refusal remains open as LC-08.
+
 ## Release gate
 
 - The parent IDs are public completed website project heads. The checker identified

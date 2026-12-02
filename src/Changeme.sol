@@ -45,6 +45,9 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
     mapping(uint256 => bytes) private _originalParent;
     // Pack active and last-successful rounds so callbacks need one cursor write.
     uint256 private _roundCursor = 1;
+    // Once a new order overtakes an unsaved success, the mutable ENS record cannot
+    // distinguish delayed publication of that success from any later publication.
+    bool private _versionHistoryAmbiguous;
 
     event MessageAdded(
         uint256 indexed round, uint256 indexed slot, address indexed author, string message, uint256 paid
@@ -169,7 +172,7 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
 
     function save() external nonReentrant returns (bool stored) {
         uint256 round = lastSuccessfulRound();
-        if (round != 0) stored = _saveVersionCid(round);
+        if (!_versionHistoryAmbiguous) stored = _saveVersionCid(round);
         emit Saved(round, stored);
     }
 
@@ -256,7 +259,11 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         ) {
             revert TransferFailed();
         }
-        _saveVersionCid(lastSuccessfulRound());
+        if (!_versionHistoryAmbiguous) {
+            uint256 previous = lastSuccessfulRound();
+            _saveVersionCid(previous);
+            if (previous != lastVersionRound) _versionHistoryAmbiguous = true;
+        }
         bytes4 okSelector = IIntakeJobCallbacks.onResult.selector;
         bytes32 id = _serviceCall(
             address(INTAKE),

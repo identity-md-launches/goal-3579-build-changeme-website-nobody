@@ -1,0 +1,32 @@
+{
+  "url": "https://api.imd.fun/requests/check",
+  "method": "POST",
+  "startedAt": "2026-12-02T04:55:08.033829+00:00",
+  "finishedAt": "2026-12-02T04:55:09.517057+00:00",
+  "sourceInput": "audit/e4/publication-repair/evidence/bodies/override-before-success-unhosted.input.json",
+  "kind": "emitted",
+  "requestFile": "audit/e4/publication-repair/evidence/bodies/override-before-success-unhosted.input.json",
+  "requestSha256": "c14316acc8ca6ee0cb259b3a0c6742a25b6d40e25189f937c5ad9086b7da507e",
+  "status": 200,
+  "finalUrl": "https://api.imd.fun/requests/check",
+  "headers": {
+    "Date": "Wed, 02 Dec 2026 04:55:09 GMT",
+    "Content-Type": "application/json; charset=utf-8",
+    "Transfer-Encoding": "chunked",
+    "Connection": "close",
+    "Cache-Control": "no-store",
+    "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "Server": "cloudflare",
+    "vary": "Accept-Encoding",
+    "x-railway-request-id": "aOF1cDtYQvqTSLtNozsQ6Q",
+    "x-hikari-trace": "cdg1.8vsn",
+    "x-railway-edge": "cdg1",
+    "cf-cache-status": "DYNAMIC",
+    "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=0fqC%2BqvajbwmqjJtRS1gtUmTuF0l%2BuhzlUfgqG1oWhQNDes8d8caLrUn0YF%2FzlFcbMgOVIm0AmNEEbYQJE5eDkm1ugRkYvDRkyzWDQEwR9jRsxAtFOQSvCwvO6jWGmR2er7nV0abaLERBw%3D%3D\"}]}",
+    "CF-RAY": "a637bcda78b67a6e-CDG",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "bodyFile": "audit/e4/publication-repair/evidence/request-check/override-before-success-unhosted.response.json",
+  "sha256": "763e55ccb7fc5a3e3e4ce25297a8c3ab28bc2d5747b660546e0fa6750ac83a8e",
+  "bytes": 1560
+}
