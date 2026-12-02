@@ -32,16 +32,16 @@ contract AuditFinalTest is Test {
         token.approve(address(game), 10_000);
     }
 
-    // RC-01 remains open: the strict parser accepts whitespace, while recovery's compact
-    // byte scan misses the genuine jobId and permits an unrelated parentJobId instead.
-    function testFuzz_RC01_WhitespaceLetsRecoveryChooseDifferentParent(uint8 choice) public {
+    // RC-01 repair (audit/e4/proof-repair): recovery uses the same semantic parser as a normal
+    // order, so whitespace around the genuine jobId no longer lets parentJobId be chosen.
+    function testFuzz_RC01_WhitespaceRecoverySelectsSemanticJobId(uint8 choice) public {
         bytes memory ws =
             choice % 4 == 0 ? bytes(" ") : choice % 4 == 1 ? bytes("\t") : choice % 4 == 2 ? bytes("\n") : bytes("\r");
         bytes memory proof = bytes.concat('{"jobId":', ws, '"', bytes(JOB), '","parentJobId":"', bytes(OTHER), '"}');
         assertEq(ResultProof.verifyAndExtract(proof, keccak256(proof)), bytes(JOB));
         _recovery(proof);
-        game.recoverProof(proof, _offset(proof, OTHER));
-        assertEq(game.originalParent(2), bytes(OTHER));
+        game.recoverProof(proof);
+        assertEq(game.originalParent(2), bytes(JOB));
         assertTrue(game.roundRequestId(2) != bytes32(0));
         // The incorrectly selected parent persists across an empty retry.
         bytes32 request = game.roundRequestId(2);
@@ -50,21 +50,19 @@ contract AuditFinalTest is Test {
             request, status, bytes32(0), "", abi.encode(request, status, bytes32(0), uint16(0), uint16(0), bytes(""))
         );
         game.retry("");
-        assertEq(game.originalParent(2), bytes(OTHER));
-    }
-
-    function test_RC01_CompactProofRejectsOtherParentAndAcceptsJobId() public {
-        bytes memory proof = bytes.concat('{"jobId":"', bytes(JOB), '","parentJobId":"', bytes(OTHER), '"}');
-        _recovery(proof);
-        vm.expectRevert(Changeme.InvalidProof.selector);
-        game.recoverProof(proof, _offset(proof, OTHER));
-        game.recoverProof(proof, _offset(proof, JOB));
         assertEq(game.originalParent(2), bytes(JOB));
     }
 
-    // LC-01 regression: an available valid oversized result with a spaced jobId has no
-    // normal-order or recovery path. Waiting does not make an unordered round skippable.
-    function test_LC01_OversizedWhitespaceProofRemainsLocked() public {
+    function test_RC01_CompactProofRecoversOnlyItsJobId() public {
+        bytes memory proof = bytes.concat('{"parentJobId":"', bytes(OTHER), '","jobId":"', bytes(JOB), '"}');
+        _recovery(proof);
+        game.recoverProof(proof);
+        assertEq(game.originalParent(2), bytes(JOB));
+    }
+
+    // LC-01 repair: a 16 KiB+ result with a spaced jobId now orders normally (cap 32 KiB).
+    // Above the cap it stays locked; see test/proof/SemanticRecovery.t.sol and the report.
+    function test_LC01_LargeWhitespaceProofOrders() public {
         bytes memory padding = new bytes(16_384);
         for (uint256 i; i < padding.length; ++i) {
             padding[i] = " ";
@@ -75,28 +73,21 @@ contract AuditFinalTest is Test {
         token.mint(next, 500);
         vm.prank(next);
         token.approve(address(game), 500);
-        vm.expectRevert(abi.encodeWithSelector(ResultProof.ProofTooLarge.selector, proof.length));
         vm.prank(next);
         game.add("blue", true, proof);
-        vm.expectRevert(Changeme.InvalidProof.selector);
-        game.recoverProof(proof, _offset(proof, JOB));
-        vm.warp(block.timestamp + 365 days);
-        vm.expectRevert(Changeme.TooEarly.selector);
-        game.markTimedOut();
-        vm.expectRevert(Changeme.NotFailed.selector);
-        game.retry(bytes(JOB));
-        vm.expectRevert(Changeme.NotFailed.selector);
-        game.skip();
-        assertEq(game.roundRequestId(2), bytes32(0));
-        assertEq(token.balanceOf(address(game)), 100);
+        assertEq(game.originalParent(2), bytes(JOB));
+        assertTrue(game.roundRequestId(2) != bytes32(0));
     }
 
+    // LC-01 retained reproduction (unresolved): without the exact raw bytes nothing can order.
     function test_LC01_UnavailableRawBytesCannotBeReplacedByKnownJobId() public {
         bytes memory proof = bytes.concat('{"jobId":"', bytes(JOB), '","other":"unavailable bytes"}');
         _recovery(proof);
         bytes memory reconstructed = bytes.concat('{"jobId":"', bytes(JOB), '"}');
-        vm.expectRevert(Changeme.InvalidProof.selector);
-        game.recoverProof(reconstructed, 10);
+        vm.expectRevert(
+            abi.encodeWithSelector(ResultProof.ProofHashMismatch.selector, keccak256(proof), keccak256(reconstructed))
+        );
+        game.recoverProof(reconstructed);
         vm.warp(block.timestamp + 365 days);
         vm.expectRevert(Changeme.NotFailed.selector);
         game.retry(bytes(JOB));

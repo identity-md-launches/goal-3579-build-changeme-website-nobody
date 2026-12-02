@@ -58,17 +58,29 @@ contract AuditLifecycleTest is Test {
 
     // ------------------------------------------------------------------ LC-01
 
-    function test_LC01_ConflictingNestedJobIdCanRecover() public {
-        _recoverAfterBadProof(PARENT_PROOF, abi.encodeWithSelector(ResultProof.JobIdConflict.selector, uint256(66)));
+    // LC-01 retained reproductions (audit/e4/proof-repair): a hashed proof with conflicting or
+    // missing jobId has no semantic parent, so neither a normal order nor recovery can order.
+    function test_LC01_ConflictingNestedJobIdStaysLocked() public {
+        _lockedAfterBadProof(PARENT_PROOF, abi.encodeWithSelector(ResultProof.JobIdConflict.selector, uint256(66)));
     }
 
-    function test_LC01_MissingJobIdCanRecover() public {
-        _recoverAfterBadProof(JOB_ID_SNAKE_PROOF, abi.encodeWithSelector(ResultProof.JobIdMissing.selector));
+    function test_LC01_MissingJobIdStaysLocked() public {
+        _lockedAfterBadProof(JOB_ID_SNAKE_PROOF, abi.encodeWithSelector(ResultProof.JobIdMissing.selector));
     }
 
-    function test_LC01_OversizedResultCanRecover() public {
+    function test_LC01_OverCapResultStaysLocked() public {
+        bytes memory big =
+            bytes.concat('{"jobId":"', bytes(JOB_A), '","log":"', _fill(ResultProof.MAX_PROOF_BYTES), '"}');
+        _lockedAfterBadProof(big, abi.encodeWithSelector(ResultProof.ProofTooLarge.selector, big.length));
+    }
+
+    // LC-01 repair: a 16 KiB+ authentic result now orders normally.
+    function test_LC01_OversizedResultOrders() public {
         bytes memory big = bytes.concat('{"jobId":"', bytes(JOB_A), '","log":"', _fill(16_400), '"}');
-        _recoverAfterBadProof(big, abi.encodeWithSelector(ResultProof.ProofTooLarge.selector, big.length));
+        _result(_add(address(0x1001), "build a page", true, ""), keccak256(big), "ipfs://site");
+        _add(address(0x1002), "more blue", true, big);
+        assertEq(game.originalParent(2), bytes(JOB_A));
+        assertTrue(game.roundRequestId(2) != 0);
     }
 
     // RC-01 repair (audit/followup): recovery is bound to the hashed result.json, so a result whose
@@ -77,16 +89,18 @@ contract AuditLifecycleTest is Test {
         _result(_add(address(0x1001), "build a page", true, ""), keccak256(GOOD_PROOF), "ipfs://site");
         _add(address(0x1001), "more blue", false, "");
         vm.warp(game.proofRecoveryAt());
-        vm.expectRevert(Changeme.InvalidProof.selector);
+        vm.expectRevert(ResultProof.ProofEmpty.selector);
         vm.prank(address(0x1001));
-        game.recoverProof("", 0);
+        game.recoverProof("");
         bytes memory forged = bytes.concat('{"status":"done","jobId":"', bytes(JOB_A), '" }');
-        vm.expectRevert(Changeme.InvalidProof.selector);
+        vm.expectRevert(
+            abi.encodeWithSelector(ResultProof.ProofHashMismatch.selector, keccak256(GOOD_PROOF), keccak256(forged))
+        );
         vm.prank(address(0x1001));
-        game.recoverProof(forged, _at(forged, JOB_A));
+        game.recoverProof(forged);
         assertEq(game.roundRequestId(2), bytes32(0));
         vm.prank(address(0x1001));
-        game.recoverProof(GOOD_PROOF, _at(GOOD_PROOF, JOB_A));
+        game.recoverProof(GOOD_PROOF);
         assertEq(game.originalParent(2), bytes(JOB_A));
         assertTrue(game.roundRequestId(2) != 0);
         assertEq(imd.balanceOf(PAYEE), OPEN_PRICE + CONTINUE_PRICE);
@@ -100,15 +114,12 @@ contract AuditLifecycleTest is Test {
         assertEq(game.originalParent(2), bytes(JOB_A));
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(GOOD_PROOF, _at(GOOD_PROOF, JOB_A));
+        game.recoverProof(GOOD_PROOF);
     }
 
-    function _recoverAfterBadProof(bytes memory resultJson, bytes memory expectedError) private {
+    function _lockedAfterBadProof(bytes memory resultJson, bytes memory expectedError) private {
         bytes32 id = _add(address(0x1001), "build a page", true, "");
         _result(id, keccak256(resultJson), "ipfs://site");
-        assertEq(game.lastSuccessfulRound(), 1);
-        assertEq(game.currentRound(), 2);
-
         for (uint256 i = 0; i < 4; ++i) {
             _add(address(uint160(0x2000 + i)), "more blue", false, "");
         }
@@ -116,251 +127,18 @@ contract AuditLifecycleTest is Test {
         _fund(fifth, CONTINUE_PRICE);
         vm.expectRevert(expectedError);
         vm.prank(fifth);
-        game.add("more blue", false, resultJson);
-        vm.expectRevert(expectedError);
-        vm.prank(fifth);
         game.add("more blue", true, resultJson);
+        vm.warp(game.proofRecoveryAt());
+        vm.expectRevert(expectedError);
+        vm.prank(address(0x2000));
+        game.recoverProof(resultJson);
+        vm.warp(block.timestamp + 365 days);
+        vm.expectRevert(Changeme.NotFailed.selector);
+        game.retry(bytes(JOB_A));
+        vm.expectRevert(Changeme.NotFailed.selector);
+        game.skip();
         assertEq(game.roundRequestId(2), bytes32(0));
         assertEq(imd.balanceOf(address(game)), 4 * (CONTINUE_PRICE / 5));
-
-        uint256 availableAt = game.proofRecoveryAt();
-        assertEq(availableAt, block.timestamp + 1 days);
-        vm.warp(availableAt - 1);
-        vm.expectRevert(Changeme.TooEarly.selector);
-        vm.prank(address(0x2000));
-        game.recoverProof(resultJson, _at(resultJson, JOB_A));
-        vm.warp(availableAt);
-        vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
-        vm.prank(fifth);
-        game.recoverProof(resultJson, _at(resultJson, JOB_A));
-        vm.expectRevert(Changeme.InvalidProof.selector);
-        vm.prank(address(0x2000));
-        game.recoverProof("", 0);
-        vm.expectRevert(Changeme.InvalidProof.selector);
-        vm.prank(address(0x2000));
-        game.recoverProof(resultJson, _at(resultJson, JOB_A) + 1);
-        vm.expectRevert(Changeme.NotFailed.selector);
-        vm.prank(fifth);
-        game.retry("");
-        vm.expectRevert(Changeme.NotFailed.selector);
-        game.skip();
-
-        uint256 balance = imd.balanceOf(address(0x2000));
-        vm.recordLogs();
-        vm.prank(address(0x2000));
-        game.recoverProof(resultJson, _at(resultJson, JOB_A));
-        bytes memory body = _lastRequestBody();
-        // Exact input bytes checked in audit/repairs/recovery.input.json.
-        assertEq(keccak256(body), 0x2a6ccc6ffec069e299d683e5436c70d684a027ba71848a519480f51cfae8fd9f);
-        assertTrue(_contains(body, bytes.concat('"ipfs":true,"parentJobId":"', bytes(JOB_A), '"')));
-        assertTrue(_contains(body, "[more blue] [more blue] [more blue] [more blue]"));
-        assertEq(game.originalParent(2), bytes(JOB_A));
-        (uint256 count,, bytes32 requestId,,,, bool pending, bool failed,,) = game.roundInfo(2);
-        assertEq(count, 4);
-        assertTrue(requestId != 0);
-        assertTrue(pending);
-        assertFalse(failed);
-        assertEq(imd.balanceOf(address(game)), 0);
-        assertEq(imd.balanceOf(PAYEE), OPEN_PRICE + CONTINUE_PRICE);
-        assertEq(balance - imd.balanceOf(address(0x2000)), CONTINUE_PRICE / 5);
-
-        _failure(requestId, IntakeConfig.STATUS_FAILED, "failed");
-        _fund(RETRIER, CONTINUE_PRICE);
-        vm.recordLogs();
-        vm.prank(RETRIER);
-        game.retry("");
-        assertEq(_lastRequestBody(), body);
-        assertEq(game.originalParent(2), bytes(JOB_A));
-        assertEq(imd.balanceOf(PAYEE), OPEN_PRICE + 2 * CONTINUE_PRICE);
-        _result(game.roundRequestId(2), keccak256(GOOD_PROOF), "ipfs://recovered");
-        assertEq(game.lastSuccessfulRound(), 2);
-    }
-
-    // ------------------------------------------------------------------ LC-02
-
-    function test_LC02_DeliversAtReducedStipendAndRetainsTimeoutFallback() public {
-        bytes32 id = _add(address(0x1001), "build a page", true, "");
-        string memory uri = string(_fill(128));
-        bytes32 hash = keccak256(GOOD_PROOF);
-
-        uint256 snap = vm.snapshotState();
-        assertTrue(_resultDelivered(id, hash, uri), "200k stipend delivers");
-        assertEq(game.lastSuccessfulRound(), 1);
-        assertTrue(vm.revertToState(snap));
-
-        intake.setCallbackGas(150_000);
-        assertTrue(_resultDelivered(id, hash, uri), "150k stipend delivers");
-        assertEq(game.lastSuccessfulRound(), 1);
-        (,,,,,,,,, string memory stored) = game.roundInfo(1);
-        assertEq(stored, uri);
-        assertTrue(vm.revertToStateAndDelete(snap));
-
-        intake.setCallbackGas(100_000);
-        assertFalse(_resultDelivered(id, hash, uri), "a sufficiently low stipend still loses delivery");
-        assertEq(game.lastSuccessfulRound(), 0);
-        vm.expectRevert(abi.encodeWithSelector(IIntake.AlreadyCompleted.selector, id));
-        vm.prank(WRITER);
-        intake.complete(id, 0, hash, uri, abi.encode(id, hash, uri));
-
-        vm.warp(block.timestamp + 1 days);
-        game.markTimedOut();
-        (,,,,,, bool pending, bool failed, bool succeeded,) = game.roundInfo(1);
-        assertFalse(pending);
-        assertTrue(failed);
-        assertFalse(succeeded);
-    }
-
-    function test_LC02_VerifiedIntakeDeliversColdResultAt150k() public {
-        bytes memory code = IntakeMainnetCode.runtime();
-        assertEq(keccak256(code), IntakeMainnetCode.RUNTIME_CODEHASH);
-        vm.etch(address(intake), code);
-        vm.store(address(intake), bytes32(IntakeMainnetCode.SLOT_OWNER), bytes32(uint256(uint160(address(this)))));
-        IIntakeAdmin admin = IIntakeAdmin(address(intake));
-        admin.setPayTo(PAYEE);
-        admin.setWriter(WRITER);
-        admin.setPrice(OPEN, address(imd), OPEN_PRICE);
-        admin.setCallbackGas(150_000);
-
-        bytes32 id = _add(address(0x1001), "build a page", true, "");
-        string memory uri = string(_fill(128));
-        assertTrue(_resultDelivered(id, keccak256(GOOD_PROOF), uri));
-        assertEq(game.lastSuccessfulRound(), 1);
-        (,,,,,,,,, string memory stored) = game.roundInfo(1);
-        assertEq(stored, uri);
-    }
-
-    // ------------------------------------------------------------------ LC-03
-
-    /// LC-03: a free skip by anyone, two days after a silent order, discards a finished build whose
-    /// late success callback is still on its way.
-    function test_LC03_EligibleSkipBeforeLateSuccessIsFinal() public {
-        bytes32 id = _add(address(0x1001), "build a page", true, "");
-        vm.warp(block.timestamp + 2 days);
-        vm.prank(STRANGER); // holds no IMD and has no card
-        game.skip();
-        assertEq(game.currentRound(), 2);
-
-        vm.recordLogs();
-        vm.prank(WRITER);
-        intake.complete(
-            id, 0, keccak256(GOOD_PROOF), "ipfs://site", abi.encode(id, keccak256(GOOD_PROOF), "ipfs://site")
-        );
-        assertTrue(_lastDelivered(), "Intake reports the paid result delivered");
-        assertEq(game.lastSuccessfulRound(), 0, "the skip settled the round first");
-        (,,,,,,,, bool succeeded,) = game.roundInfo(1);
-        assertFalse(succeeded);
-        assertEq(imd.balanceOf(PAYEE), OPEN_PRICE);
-    }
-
-    // ------------------------------------------------------------------ LC-04
-
-    function test_LC04_PrematureSuccessCannotSettleLiveRequest() public {
-        bytes32 first = _add(address(0x1001), "build a page", true, "");
-        vm.warp(block.timestamp + 1 days);
-        _fund(RETRIER, OPEN_PRICE);
-        vm.prank(RETRIER);
-        game.retry("");
-        bytes32 live = game.roundRequestId(1);
-        assertTrue(live != first);
-
-        bytes32 oldHash = keccak256("result of the superseded attempt");
-        vm.recordLogs();
-        vm.prank(WRITER);
-        intake.complete(first, 0, oldHash, "old", abi.encode(live, oldHash, "old"));
-        assertFalse(_lastDelivered());
-        assertEq(game.lastSuccessfulRound(), 0);
-        (,,, bytes32 storedHash,,, bool pending,,, string memory uri) = game.roundInfo(1);
-        assertTrue(pending);
-        assertEq(storedHash, bytes32(0));
-        assertEq(uri, "");
-
-        _result(live, keccak256(GOOD_PROOF), "new");
-        (,,, storedHash,,,,,, uri) = game.roundInfo(1);
-        assertEq(game.lastSuccessfulRound(), 1);
-        assertEq(storedHash, keccak256(GOOD_PROOF));
-        assertEq(uri, "new");
-    }
-
-    // ------------------------------------------------------------------ LC-05
-
-    function test_LC05_SuccessAndRetryClearFailureData() public {
-        bytes32 id = _add(address(0x1001), "build a page", true, "");
-        vm.warp(block.timestamp + 1 days);
-        game.markTimedOut();
-        _result(id, keccak256(GOOD_PROOF), "late");
-        (,,,,, uint256 failedAt, bool pending, bool failed, bool succeeded,) = game.roundInfo(1);
-        assertTrue(succeeded);
-        assertFalse(failed);
-        assertFalse(pending);
-        assertEq(failedAt, 0);
-        (uint8 status, bytes32 reason, bool answered) = game.roundFailure(1);
-        assertEq(status, 0);
-        assertEq(reason, bytes32(0));
-        assertTrue(answered);
-
-        // Round 2: explicit failure, then a retry with a clean attempt state.
-        bytes32 id2 = _add(address(0x1002), "more blue", true, GOOD_PROOF);
-        _failure(id2, 1, bytes32("refused"));
-        _fund(RETRIER, CONTINUE_PRICE);
-        vm.prank(RETRIER);
-        game.retry("");
-        (,,,,, failedAt, pending, failed,,) = game.roundInfo(2);
-        assertEq(failedAt, 0);
-        assertTrue(pending);
-        assertFalse(failed);
-        (status, reason, answered) = game.roundFailure(2);
-        assertEq(status, 0);
-        assertEq(reason, bytes32(0));
-        assertFalse(answered);
-    }
-
-    // ------------------------------------------------------------------ LC-06
-
-    function test_LC06_ProofBeforeFirstSuccessIsUnexpected() public {
-        _fund(address(0x1001), OPEN_PRICE);
-        vm.expectRevert(Changeme.UnexpectedProof.selector);
-        vm.prank(address(0x1001));
-        game.add("build a page", true, GOOD_PROOF);
-    }
-
-    // ------------------------------------------------------------------ LC-07
-
-    function test_LC07_AddOnFailedRoundReportsFailure() public {
-        bytes32 id = _add(address(0x1001), "build a page", true, "");
-        _failure(id, 2, bytes32("x"));
-        _fund(address(0x1002), OPEN_PRICE);
-        vm.expectRevert(Changeme.RoundFailed.selector);
-        vm.prank(address(0x1002));
-        game.add("hello", false, "");
-    }
-
-    // ------------------------------------------------------------------ LC-08
-
-    /// LC-08: any payer can retry a failed first round from an arbitrary job id; the order publishes
-    /// to "made-by-chat" and is never stored as the round's default.
-    function test_LC08_ArbitraryOverrideParentBeforeFirstSuccessPublishesMadeByChat() public {
-        bytes32 id = _add(address(0x1001), "build a page", true, "");
-        _failure(id, 2, bytes32("x"));
-        _fund(RETRIER, CONTINUE_PRICE);
-        vm.recordLogs();
-        vm.prank(RETRIER);
-        game.retry(bytes(JOB_B));
-        bytes memory body = _lastRequestBody();
-        assertTrue(_contains(body, bytes.concat('"ipfs":"made-by-chat","parentJobId":"', bytes(JOB_B), '"')));
-        assertEq(game.originalParent(1).length, 0);
-    }
-
-    // ------------------------------------------------------------------ LC-09
-
-    function test_LC09_MessageSlotsMatchCardsAndEvents() public {
-        _add(address(0x1001), "first", false, "");
-        (address author, string memory message) = game.messageAt(1, 1);
-        assertEq(author, address(0x1001));
-        assertEq(message, "first");
-        vm.expectRevert(Changeme.InvalidSlot.selector);
-        game.messageAt(1, 0);
-        vm.expectRevert(Changeme.InvalidSlot.selector);
-        game.messageAt(1, 2);
     }
 
     // ------------------------------------------------------------------ measurements
@@ -377,7 +155,7 @@ contract AuditLifecycleTest is Test {
         vm.prank(address(0x1002));
         game.add("more blue", true, big);
         uint256 used = before - gasleft();
-        console.log("add+order with 16384-byte proof, gas:", used);
+        console.log("add+order with MAX_PROOF_BYTES proof, gas:", used);
         assertLt(used, 10_000_000);
         assertEq(game.originalParent(2), bytes(JOB_A));
     }

@@ -43,15 +43,18 @@ rejects an unexpected proof.
 
 After a success, `proofRecoveryAt()` reports the opening time for recovery on an unordered round
 with at least one message. One day after the latest recorded contribution, any wallet that
-submitted a message in that round may call `recoverProof(proof, at)`. It orders the existing
+submitted a message in that round may call `recoverProof(proof)`. It orders the existing
 messages as a continuation, using those contributions and charging the caller the difference to
-the current continuation price. The parent is taken from the hashed result itself: `proof` must
-hash to the last success's `resultHash`, and `at` must point to a 36-byte UUID member value
-(`":"<id>"`, offset at least 9). When the proof has any compact `"jobId":"` member the value must
-be one of them, so a usable proof always yields the same parent as a normal order and no caller
-can name a job outside the result (RC-01). This first order sets the round's original parent so
-empty retries can repeat it. Regular proof-based fifth adds and pushes remain available until one
-transaction orders the round. A result whose raw bytes nobody can supply cannot be recovered.
+the current continuation price. The parent comes from exactly the same call a normal order makes,
+`ResultProof.verifyAndExtract(proof, resultHash)`: the raw bytes must hash to the last success's
+`resultHash` and the parent is the one semantic `jobId` of that JSON (whitespace, nesting and
+escapes decoded). Recovery therefore can never pick a different parent than `add` would, and no
+caller can name a job outside the result (RC-01, audit/e4/proof-repair). This first order sets the
+round's original parent so empty retries can repeat it. Regular proof-based fifth adds and pushes
+remain available until one transaction orders the round. Proofs up to 32 KiB order within about
+8.5M gas. A result whose raw bytes nobody can supply, a result without a single agreeing `jobId`,
+or one above 32 KiB cannot order: no request exists, so the timeout, retry and skip rules cannot
+release the round. This residual LC-01 conflict is documented in audit/e4/proof-repair/REPORT.md.
 
 `retry("")` repeats the round's original order. A nonempty `retry(jobId)` must be a 36-byte
 UUID and sets a parent for that attempt. A retry override lives in the request and its events.

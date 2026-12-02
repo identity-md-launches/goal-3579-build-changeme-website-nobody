@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {Changeme} from "../../src/Changeme.sol";
+import {ResultProof} from "../../src/proof/ResultProof.sol";
 import {OrderBody} from "../../src/body/OrderBody.sol";
 import {IntakeConfig, IIntake} from "../../src/intake/IIntake.sol";
 import {MockIntake} from "../mocks/MockIntake.sol";
@@ -60,15 +61,17 @@ contract AuditRecheckTest is Test {
         vm.warp(game.proofRecoveryAt());
 
         bytes memory foreign = bytes.concat('{"status":"done","jobId":"', bytes(JOB_B), '"}');
-        vm.expectRevert(Changeme.InvalidProof.selector);
+        vm.expectRevert(
+            abi.encodeWithSelector(ResultProof.ProofHashMismatch.selector, keccak256(GOOD_PROOF), keccak256(foreign))
+        );
         vm.prank(solo);
-        game.recoverProof(foreign, 26);
+        game.recoverProof(foreign);
         assertEq(game.roundRequestId(2), bytes32(0));
 
         uint256 before = imd.balanceOf(solo);
         vm.recordLogs();
         vm.prank(solo);
-        game.recoverProof(GOOD_PROOF, 26);
+        game.recoverProof(GOOD_PROOF);
         bytes memory body = _lastRequestBody();
         assertTrue(_contains(body, bytes.concat('"parentJobId":"', bytes(JOB_A), '"')));
         assertFalse(_contains(body, bytes(JOB_B)));
@@ -91,24 +94,24 @@ contract AuditRecheckTest is Test {
         vm.warp(block.timestamp + 10 days);
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(GOOD_PROOF, 26);
+        game.recoverProof(GOOD_PROOF);
 
         bytes32 id = _add(address(0x1002), "go", true, "");
         // Pending round.
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(GOOD_PROOF, 26);
+        game.recoverProof(GOOD_PROOF);
         // Failed round.
         _failure(id, IntakeConfig.STATUS_FAILED, "x");
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(GOOD_PROOF, 26);
+        game.recoverProof(GOOD_PROOF);
         // After skip the new round has no contributors.
         vm.warp(block.timestamp + 1 days);
         game.skip();
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(GOOD_PROOF, 26);
+        game.recoverProof(GOOD_PROOF);
     }
 
     // LC-04 residual: once the live request is completed but undelivered, a completion of a

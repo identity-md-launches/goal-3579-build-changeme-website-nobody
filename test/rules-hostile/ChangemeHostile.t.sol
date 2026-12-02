@@ -357,7 +357,9 @@ contract ChangemeHostileTest is Test {
     function test_OversizedProofRejectedBeforeOrdering() public {
         uint256 length = ResultProof.MAX_PROOF_BYTES + 1;
         bytes memory oversized = new bytes(length);
-        vm.expectRevert(abi.encodeWithSelector(ResultProof.ProofTooLarge.selector, length));
+        // Before the first success any proof is unexpected; the size cap itself is covered in
+        // test/proof (ProofTooLarge) and test/proof/SemanticRecovery.t.sol.
+        vm.expectRevert(Changeme.UnexpectedProof.selector);
         _add(0, true, oversized);
         assertEq(game.totalSupply(), 0);
         assertEq(intake.nonce(), 0);

@@ -8,7 +8,7 @@ pragma solidity ^0.8.28;
 ///      Meant to run inside `add` when ordering, never inside Intake callbacks.
 ///      Bounds: at most MAX_PROOF_BYTES bytes, at most MAX_DEPTH nested containers.
 library ResultProof {
-    uint256 internal constant MAX_PROOF_BYTES = 16384;
+    uint256 internal constant MAX_PROOF_BYTES = 32768;
     uint256 internal constant MAX_DEPTH = 64;
     uint256 internal constant ID_LENGTH = 36;
 
@@ -53,7 +53,6 @@ library ResultProof {
             uint256 kinds = 0; // bit d set => container at depth d+1 is an object
             uint8 state = S_VALUE;
             bool keyIsJobId = false;
-            uint256 idStart = 0;
 
             while (true) {
                 i = _ws(json, i);
@@ -87,11 +86,12 @@ library ResultProof {
                     if (c == '"') {
                         i = _string(json, i);
                         if (wasJobId) {
-                            uint256 s = start + 1;
-                            if (i - s - 1 != ID_LENGTH || !_isUuid(json, s)) revert JobIdInvalid(start);
-                            if (idStart == 0) {
-                                idStart = s;
-                            } else if (!_sameId(json, s, idStart)) {
+                            // Compare decoded values so escapes cannot hide or fake an ID.
+                            bytes memory id = _decode(json, start + 1, i - 1);
+                            if (id.length != ID_LENGTH || !_isUuid(id)) revert JobIdInvalid(start);
+                            if (jobId.length == 0) {
+                                jobId = id;
+                            } else if (keccak256(id) != keccak256(jobId)) {
                                 revert JobIdConflict(start);
                             }
                         }
@@ -115,8 +115,8 @@ library ResultProof {
                     if (c != '"') revert MalformedJson(i);
                     uint256 ks = i;
                     i = _string(json, i);
-                    // Exact raw key "jobId"; escaped spellings are not recognised (documented).
-                    keyIsJobId = i - ks == 7 && _isJobIdKey(json, ks + 1);
+                    // Semantic key: escaped spellings such as "job\u0049d" are the same member.
+                    keyIsJobId = keccak256(_decode(json, ks + 1, i - 1)) == keccak256("jobId");
                     i = _ws(json, i);
                     if (i >= n || json[i] != ":") revert MalformedJson(i);
                     i++;
@@ -135,11 +135,7 @@ library ResultProof {
                     revert MalformedJson(i);
                 }
             }
-            if (idStart == 0) revert JobIdMissing();
-            jobId = new bytes(ID_LENGTH);
-            assembly ("memory-safe") {
-                mcopy(add(jobId, 32), add(add(json, 32), idStart), 36)
-            }
+            if (jobId.length == 0) revert JobIdMissing();
         }
     }
 
@@ -241,12 +237,43 @@ library ResultProof {
         }
     }
 
-    function _isJobIdKey(bytes memory b, uint256 s) private pure returns (bool) {
-        bool matched;
+    /// @dev Decode the string content b[s..e) (already validated by `_string`). Returns at most
+    ///      ID_LENGTH + 1 bytes: a longer value, or a non-ASCII `\u` escape, yields length 37,
+    ///      which matches neither the key "jobId" nor a UUID.
+    function _decode(bytes memory b, uint256 s, uint256 e) private pure returns (bytes memory out) {
+        out = new bytes(ID_LENGTH + 1);
         assembly ("memory-safe") {
-            matched := eq(and(mload(add(add(b, s), 5)), 0xffffffffff), 0x6a6f624964)
+            let src := add(b, 32)
+            let k := 0
+            for {} and(lt(s, e), lt(k, 37)) {} {
+                let c := byte(0, mload(add(src, s)))
+                s := add(s, 1)
+                if eq(c, 0x5c) {
+                    c := byte(0, mload(add(src, s)))
+                    s := add(s, 1)
+                    switch c
+                    case 0x75 {
+                        // \uXXXX: hex digits were validated by _string
+                        c := 0
+                        for { let j := 0 } lt(j, 4) { j := add(j, 1) } {
+                            let h := or(byte(0, mload(add(src, add(s, j)))), 0x20)
+                            c := add(mul(c, 16), sub(h, sub(0x57, mul(lt(h, 0x3a), 0x27))))
+                        }
+                        s := add(s, 4)
+                        if gt(c, 0x7f) { k := 36 }
+                    }
+                    case 0x22 {}
+                    case 0x2f {}
+                    case 0x5c {}
+                    // \b \f \n \r \t decode to control characters: never a key or ID byte
+                    default { c := 1 }
+                }
+                mstore8(add(add(out, 32), k), c)
+                k := add(k, 1)
+            }
+            if lt(s, e) { k := 37 }
+            mstore(out, k)
         }
-        return matched;
     }
 
     function _isHex(bytes1 c) private pure returns (bool) {
@@ -254,10 +281,10 @@ library ResultProof {
     }
 
     /// @dev 8-4-4-4-12 hex with dashes.
-    function _isUuid(bytes memory b, uint256 s) private pure returns (bool) {
+    function _isUuid(bytes memory b) private pure returns (bool) {
         unchecked {
             for (uint256 k = 0; k < ID_LENGTH; k++) {
-                bytes1 c = b[s + k];
+                bytes1 c = b[k];
                 if (k == 8 || k == 13 || k == 18 || k == 23) {
                     if (c != "-") return false;
                 } else if (!_isHex(c)) {
@@ -266,16 +293,5 @@ library ResultProof {
             }
             return true;
         }
-    }
-
-    function _sameId(bytes memory b, uint256 x, uint256 y) private pure returns (bool) {
-        bool matched;
-        assembly ("memory-safe") {
-            let left := add(add(b, 32), x)
-            let right := add(add(b, 32), y)
-            // Two overlapping words cover the 36-byte ID without reading past either value.
-            matched := and(eq(mload(left), mload(right)), eq(mload(add(left, 4)), mload(add(right, 4))))
-        }
-        return matched;
     }
 }
