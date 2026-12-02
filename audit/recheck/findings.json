@@ -1,0 +1,327 @@
+{
+  "reviewedCommit": "acb3989db327245c1bc938953294bde124358f2f",
+  "sourceHash": "bb14ea387ba2609af5890024003fd523754ed0f088e9670499cc130511221af0",
+  "reviewer": "IMD swarm worker for target audit-recheck (batch changeme-recovery-e3), Claude Opus 5.5 run",
+  "independent": true,
+  "independence": "This run wrote none of src/, none of the earlier tests, and none of the audit or repair reports. It changed only audit/** (recheck, LEDGER) and test/audit-recheck/**. All commits share the IdentityMD network identity, so independence is asserted by this run and cannot be proven from Git.",
+  "toolchain": "forge 1.8.3 (the repair used 1.9.0), vendored solc 0.8.28, repository foundry.toml (optimizer 200, cancun), no overrides",
+  "checks": [
+    {
+      "command": "python3 sourceHash procedure from tools/README.md on HEAD acb3989db327245c1bc938953294bde124358f2f",
+      "outcome": "bb14ea387ba2609af5890024003fd523754ed0f088e9670499cc130511221af0. Equals the repair's 'Repaired sourceHash'."
+    },
+    {
+      "command": "sh tools/forge-test.sh (before adding the recheck tests)",
+      "outcome": "exit 0: 257 passed, 0 failed, 0 skipped"
+    },
+    {
+      "command": "sh tools/forge-test.sh --match-path 'test/audit-recheck/*.t.sol'",
+      "outcome": "exit 0: 6 passed, 0 failed, 0 skipped"
+    },
+    {
+      "command": "sh tools/forge-test.sh (with test/audit-recheck)",
+      "outcome": "exit 0: 263 passed, 0 failed, 0 skipped. Every rule suite passes (engine 3, rules-add 15, rules-callbacks 21, rules-recovery 9, rules-hostile 15, body 16, plus proof, version, cards, intake and the audits)."
+    },
+    {
+      "command": "forge test --offline --use tools/solc/solc-linux-amd64-v0.8.28 --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test Check -vv",
+      "outcome": "exit 0. Minimum delivering stipend 135,253. Cold onResult including Intake complete 187,645. add plus order with a 16,384-byte proof 4,151,933 gas."
+    },
+    {
+      "command": "forge build --offline --use tools/solc/solc-linux-amd64-v0.8.28 --sizes src/Changeme.sol",
+      "outcome": "exit 0. Runtime 24,293 B (283 margin). Initcode 24,769 B."
+    },
+    {
+      "command": "sh tools/forge-test.sh --match-path 'test/body/*.t.sol'",
+      "outcome": "exit 0: 16 passed (byte-exact body fixtures)"
+    },
+    {
+      "command": "curl -sS -H 'Content-Type: application/json' --data-binary @<file> https://api.imd.fun/requests/check for audit/repairs/recovery.input.json and the 5 test/body/receipts/*.input.json",
+      "outcome": "HTTP 200 for all 6. Zero blockers for recovery, open, continue, explicit-after-success and explicit-before-success. One invalid_input blocker for explicit-before-success-hosted-parent (ipfs:true required to keep that project's site name)."
+    },
+    {
+      "command": "cast call (publicnode) ENS registry resolver(namehash made-by-chat.identitymd.eth) and Intake callbackGas()",
+      "outcome": "Zero resolver and callbackGas 200000 at block 26,539,720"
+    },
+    {
+      "command": "manual review of git diff 0b949e9..acb3989 -- src (Changeme, ResultProof, OrderBody, ChangemeCards._escape and SVG lines, VersionCids try/catch, CidCodec)",
+      "outcome": "No regression found in the refactors. One new policy finding, RC-01."
+    },
+    {
+      "command": "node tools/check-audit.mjs audit/recheck/findings.json",
+      "outcome": "exit 0 (structure only; this does not certify deployment)"
+    }
+  ],
+  "unresolved": [
+    "RC-01 (Medium, open)",
+    "LC-10 (Medium, open)",
+    "CONFORMANCE-001 (Medium, open, external)",
+    "LC-02 (Low, residual open)",
+    "LC-04 (Low, residual open)"
+  ],
+  "deploymentReady": false,
+  "findings": [
+    {
+      "id": "LC-01",
+      "severity": "High",
+      "title": "No recovery when the last successful result.json cannot be used as a proof",
+      "location": "src/Changeme.sol:88-113, :133-146; src/proof/ResultProof.sol:43-144",
+      "impact": "After the first success, the only ordering path is the fifth add or a push. Both must carry a result.json that hashes to the stored resultHash and parses to exactly one consistent 36-byte UUID jobId of at most 16 KiB. If the real result.json nests a second jobId (such as its parent), stores the id under another key, exceeds 16 KiB, or cannot be retrieved, every order reverts. No request exists, so markTimedOut, retry (including retry with an explicit 36-byte job id) and skip all revert. The immutable, ownerless contract is locked permanently, and up to four contributions stay inside it. docs/PROOF.md:37 says the engine can fall back to retry with an explicit job id. That is not possible, because retry needs a failed round.",
+      "status": "resolved (fix retested); the fix introduces new finding RC-01, which is open",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test test_LC01_",
+        "sh tools/forge-test.sh --match-path test/audit-recheck/AuditRecheck.t.sol --match-test test_RC_RecoveryGuards"
+      ],
+      "evidence": [
+        "All 5 test_LC01_* pass at acb3989. Conflicting-nested, missing, oversized and unavailable proofs now reach an order through recoverProof once one day has passed since the latest contribution. The normal proof path still works after the window opens.",
+        "Source check: proofRecoveryAt() is nonzero only while the current round has no request. It is set only by non-ordering adds after the first success, and only a contributor of the round can use it. test_RC_RecoveryGuards confirms that recovery reverts before the first success, during a pending round, in a failed round, and after a skip.",
+        "ResultProof refactor (unchecked arithmetic, escape flag removed, mcopy): an escaped jobId value contains a backslash and fails _isUuid. An escaped key spelling is longer than 7 raw bytes. Both still reject, so behaviour is equivalent. Proof suite passes."
+      ],
+      "original": {
+        "review": "audit/lifecycle/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/Changeme.sol:92, src/Changeme.sol:206-212, src/Changeme.sol:112-133; src/proof/ResultProof.sol:11, :95, :139",
+        "impact": "After the first success, the only ordering path is the fifth add or a push. Both must carry a result.json that hashes to the stored resultHash and parses to exactly one consistent 36-byte UUID jobId of at most 16 KiB. If the real result.json nests a second jobId (such as its parent), stores the id under another key, exceeds 16 KiB, or cannot be retrieved, every order reverts. No request exists, so markTimedOut, retry (including retry with an explicit 36-byte job id) and skip all revert. The immutable, ownerless contract is locked permanently, and up to four contributions stay inside it. docs/PROOF.md:37 says the engine can fall back to retry with an explicit job id. That is not possible, because retry needs a failed round.",
+        "recommendation": "Add a recovery path that needs no proof, for example letting a full-price retry with an explicit 36-byte job id order a round that is full or stuck. Or accept the first jobId and ignore nested ones, as the goal asks to find jobId anywhere. Validate this against real result.json samples (LC-10)."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "LC-02",
+      "severity": "Low",
+      "title": "A lost success callback can never be replayed; delivery depends on an Intake-owner-set stipend",
+      "location": "src/Changeme.sol:177-204, :331-341",
+      "impact": "A cold success with a 128-byte URI needs a stipend of about 157,400 gas in this harness. rules-callbacks measured 179,727 for 129 bytes with a different method, which is roughly 20,000 to 42,000 below 200,000. If the Intake owner lowers callbackGas, or a future fork reprices storage, Intake marks the request completed with delivered=false and the success cannot be delivered again. The round times out, and a paid build that succeeded is reported as failed. If this happens on every request, the contract can never record a success. The contract is immutable, so the margin cannot be adjusted.",
+      "status": "open (residual, Low): margin improved, but Intake still delivers once with no replay and the owner can set callbackGas. Needs requester acceptance as a deployment gate",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test test_LC02_",
+        "sh tools/forge-test.sh --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test test_Check_MinimumDeliveringStipend",
+        "sh tools/forge-test.sh --match-path test/audit-recheck/AuditRecheck.t.sol --match-test test_RC_ColdResultDeliversAt200kAndCutsUri"
+      ],
+      "evidence": [
+        "Minimum delivering stipend (cold, 128-byte uri) re-measured at 135,253 gas, down from the original 157,421. 64,747 gas below the 200,000 callbackGas read live at block 26,539,720.",
+        "test_RC_ColdResultDeliversAt200kAndCutsUri: a 300-byte uri is delivered cold at 200,000 and stored cut to 128 bytes.",
+        "There is still no replay path: a lost success turns into a timeout failure."
+      ],
+      "original": {
+        "review": "audit/lifecycle/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/Changeme.sol:141-163; test/mocks/MockIntake.sol:121 (Intake complete runs once, the stipend comes from callbackGas)",
+        "impact": "A cold success with a 128-byte URI needs a stipend of about 157,400 gas in this harness. rules-callbacks measured 179,727 for 129 bytes with a different method, which is roughly 20,000 to 42,000 below 200,000. If the Intake owner lowers callbackGas, or a future fork reprices storage, Intake marks the request completed with delivered=false and the success cannot be delivered again. The round times out, and a paid build that succeeded is reported as failed. If this happens on every request, the contract can never record a success. The contract is immutable, so the margin cannot be adjusted.",
+        "recommendation": "Record the gas margin as a deployment gate. Think about a path that accepts a proof of a succeeded but undelivered result (keccak of the result.json is not enough on its own because there is no stored hash), or store less on success, such as a hash of the uri."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "LC-03",
+      "severity": "Low",
+      "title": "A free skip, or a paid retry, can front-run a late success and discard a paid build",
+      "location": "src/Changeme.sol:148-169, :177-183",
+      "impact": "Two days after a silent order, any address can call skip without holding IMD or a card. If the late success callback is in the mempool, skip can land first, the success is ignored, and the contributors lose the build they paid for. The goal allows this (\"a late one counts until a retry or skip\"), so the race follows the spec. It still needs to be accepted explicitly or narrowed, for example by limiting skip to card holders of the round.",
+      "status": "accepted as specified (goal: a late callback counts until a retry or skip); retested",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test test_LC03_EligibleSkipBeforeLateSuccessIsFinal",
+        "sh tools/forge-test.sh --match-path test/audit-recheck/AuditRecheck.t.sol --match-test test_RC_LateSuccessAfterSkipIgnored"
+      ],
+      "evidence": "Both tests pass. After skip, roundRequestId is cleared and the cursor advances, so a late onResult returns early on the r.requestId mismatch.",
+      "original": {
+        "review": "audit/lifecycle/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/Changeme.sol:123-133, src/Changeme.sol:112-121, src/Changeme.sol:147",
+        "impact": "Two days after a silent order, any address can call skip without holding IMD or a card. If the late success callback is in the mempool, skip can land first, the success is ignored, and the contributors lose the build they paid for. The goal allows this (\"a late one counts until a retry or skip\"), so the race follows the spec. It still needs to be accepted explicitly or narrowed, for example by limiting skip to card holders of the round."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "LC-04",
+      "severity": "Low",
+      "title": "Request identity of success callbacks is only as strong as the Intake writer",
+      "location": "src/Changeme.sol:184-187",
+      "impact": "Intake checks that failure-callback args begin with (requestId, status). For success it forwards whatever args the writer supplies. Completing a superseded request with args naming the live request makes the round succeed with the wrong resultHash and uri, and the live request's own completion is then ignored. Changeme cannot tell which request Intake actually completed. This is a trust assumption on the writer. It also means a wrong resultHash makes LC-01 permanent.",
+      "status": "partially resolved; residual open (Low, trust in the Intake writer)",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test test_LC04_PrematureSuccessCannotSettleLiveRequest",
+        "sh tools/forge-test.sh --match-path test/audit-recheck/AuditRecheck.t.sol --match-test test_RC_LC04FixRefusesUncompletedLive",
+        "sh tools/forge-test.sh --match-path test/audit-recheck/AuditRecheck.t.sol --match-test test_RC_LC04ResidualAfterUndeliveredLiveCompletion"
+      ],
+      "evidence": [
+        "The fix holds: if the live request is not yet completed at Intake, a superseded completion naming it reverts IntakeRequestIncomplete. The real completion then works.",
+        "Residual reproduced: if the live request was completed but not delivered (here a 20,000 stipend), a later writer completion of the superseded request with args naming the live id is accepted, and the writer's resultHash is stored. Changeme still cannot bind success args to the request Intake actually completed."
+      ],
+      "original": {
+        "review": "audit/lifecycle/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/Changeme.sol:141-147; test/mocks/MockIntake.sol:113 (failure args are bound to requestId, success args are not)",
+        "impact": "Intake checks that failure-callback args begin with (requestId, status). For success it forwards whatever args the writer supplies. Completing a superseded request with args naming the live request makes the round succeed with the wrong resultHash and uri, and the live request's own completion is then ignored. Changeme cannot tell which request Intake actually completed. This is a trust assumption on the writer. It also means a wrong resultHash makes LC-01 permanent."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "LC-05",
+      "severity": "Informational",
+      "title": "Stale failure status, reason and failedAt remain on succeeded and retried rounds",
+      "location": "src/Changeme.sol:195-201, :284-288",
+      "impact": "A late success after a timeout leaves failedAt set and roundFailure reporting status 2 for a succeeded round. After a retry, roundFailure keeps reporting the previous attempt's status and reason while the new attempt is pending. A website that reads these views can show the wrong build state.",
+      "status": "resolved (retested)",
+      "reproduction": "sh tools/forge-test.sh --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test test_LC05_SuccessAndRetryClearFailureData",
+      "evidence": "Passes. onResult success clears failedAt and failStatus. A retry clears failedAt, failStatus, failReason and uriLength.",
+      "original": {
+        "review": "audit/lifecycle/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/Changeme.sol:155-160, src/Changeme.sol:243-249, src/Changeme.sol:334-338",
+        "impact": "A late success after a timeout leaves failedAt set and roundFailure reporting status 2 for a succeeded round. After a retry, roundFailure keeps reporting the previous attempt's status and reason while the new attempt is pending. A website that reads these views can show the wrong build state."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "LC-06",
+      "severity": "Informational",
+      "title": "Before the first success a proof is checked against the current round's always-zero hash",
+      "location": "src/Changeme.sol:100",
+      "impact": "The branch lastSuccessfulRound()==0 ? r.resultHash is unreachable in any useful case. A proof sent before the first success always reverts ZeroResultHash instead of a clear \"no proof expected\" error. There is no security impact. It makes the code harder to reason about and gives the website a confusing error.",
+      "status": "resolved (retested)",
+      "reproduction": "sh tools/forge-test.sh --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test test_LC06_ProofBeforeFirstSuccessIsUnexpected",
+      "evidence": "Passes. Any proof sent before the first success reverts UnexpectedProof.",
+      "original": {
+        "review": "audit/lifecycle/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/Changeme.sol:208-210",
+        "impact": "The branch lastSuccessfulRound()==0 ? r.resultHash is unreachable in any useful case. A proof sent before the first success always reverts ZeroResultHash instead of a clear \"no proof expected\" error. There is no security impact. It makes the code harder to reason about and gives the website a confusing error."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "LC-07",
+      "severity": "Informational",
+      "title": "add on a failed round reverts NotFailed",
+      "location": "src/Changeme.sol:92",
+      "impact": "The error name is the opposite of the actual state, which is a round that has failed and is waiting for retry or skip. Front ends that decode errors will show the wrong reason.",
+      "status": "resolved (retested)",
+      "reproduction": "sh tools/forge-test.sh --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test test_LC07_AddOnFailedRoundReportsFailure",
+      "evidence": "Passes. add on a failed round reverts RoundFailed.",
+      "original": {
+        "review": "audit/lifecycle/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/Changeme.sol:86",
+        "impact": "The error name is the opposite of the actual state, which is a round that has failed and is waiting for retry or skip. Front ends that decode errors will show the wrong reason."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "LC-08",
+      "severity": "Informational",
+      "title": "Override parent is unrestricted and, before the first success, publishes to made-by-chat",
+      "location": "src/Changeme.sol:148-157, :284-291; src/body/OrderBody.sol",
+      "impact": "Any payer can retry a failed round with any well-formed job id, including another site's job. Before the first success this orders job.continue with ipfs \"made-by-chat\". The goal allows this, and the override is correctly never stored. The made-by-chat site and its cards can still be seeded from a stranger's unrelated job. docs/BODIES.md notes that the request checker may block a pre-success override whose parent already has a hosted site.",
+      "status": "accepted as specified (goal allows a full-price retry override that is never stored); operational caveat open under RC-01",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test test_LC08_ArbitraryOverrideParentBeforeFirstSuccessPublishesMadeByChat",
+        "curl -sS -H 'Content-Type: application/json' --data-binary @test/body/receipts/explicit-before-success-hosted-parent.input.json https://api.imd.fun/requests/check"
+      ],
+      "evidence": [
+        "Test passes. The override is not stored in originalParent.",
+        "The checker, re-run on 2026-12-02, still returns invalid_input for a hosted parent: 'this project's site is plain-page-test, and its next version keeps that name: send ipfs: true'."
+      ],
+      "original": {
+        "review": "audit/lifecycle/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/Changeme.sol:112-121, src/Changeme.sol:250; src/body/OrderBody.sol:41-55",
+        "impact": "Any payer can retry a failed round with any well-formed job id, including another site's job. Before the first success this orders job.continue with ipfs \"made-by-chat\". The goal allows this, and the override is correctly never stored. The made-by-chat site and its cards can still be seeded from a stranger's unrelated job. docs/BODIES.md notes that the request checker may block a pre-success override whose parent already has a hosted site."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "LC-09",
+      "severity": "Informational",
+      "title": "messageAt slot is zero-based while events and cards are one-based",
+      "location": "src/Changeme.sol:410-415",
+      "impact": "messageAt(round, slot) for the slot from MessageAdded or the card returns the next message, or reverts for slot 5. This is an integration hazard for the website.",
+      "status": "resolved (retested)",
+      "reproduction": "sh tools/forge-test.sh --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test test_LC09_MessageSlotsMatchCardsAndEvents",
+      "evidence": "Passes. Slots are one-based. Slot 0 and unfilled slots revert InvalidSlot.",
+      "original": {
+        "review": "audit/lifecycle/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/Changeme.sol:340-343, src/Changeme.sol:87",
+        "impact": "messageAt(round, slot) for the slot from MessageAdded or the card returns the next message, or reverts for slot 5. This is an integration hazard for the website."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "LC-10",
+      "severity": "Medium",
+      "title": "Validation unavailable: real Intake result.json format and resultHash definition not confirmed",
+      "location": "src/proof/ResultProof.sol:33-42; test/proof/ResultProof.t.sol",
+      "impact": "The engine assumes that resultHash == keccak256(raw result.json bytes) and that the document holds a single jobId UUID within 16 KiB. docs/PROOF.md says these shapes were modelled on worker documents, not taken from Intake. This review also could not find an authoritative schema. If either assumption is wrong, LC-01 is triggered by the first success in production.",
+      "status": "open (Medium): job.open result keccak validated; a real build-website result and paid continuation are still unvalidated",
+      "reproduction": "sh tools/forge-test.sh --match-path test/proof/ResultProof.t.sol --match-test test_MainnetJobOpenResultMatchesIntakeReceipt",
+      "evidence": "The pinned mainnet job.open receipt test passes (the keccak of the raw 815 bytes equals the Completed resultHash). This recheck saw no build-website result.",
+      "original": {
+        "review": "audit/lifecycle/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/proof/ResultProof.sol:33-42; docs/PROOF.md:30-38",
+        "impact": "The engine assumes that resultHash == keccak256(raw result.json bytes) and that the document holds a single jobId UUID within 16 KiB. docs/PROOF.md says these shapes were modelled on worker documents, not taken from Intake. This review also could not find an authoritative schema. If either assumption is wrong, LC-01 is triggered by the first success in production."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "CONFORMANCE-001",
+      "severity": "medium",
+      "title": "CONFORMANCE-001",
+      "location": "src/version/VersionCids.sol:42-136; external ENS made-by-chat.identitymd.eth",
+      "impact": "The required version-CID history and post-build IPFS card metadata cannot be independently validated or populated while made-by-chat.identitymd.eth has no resolver/contenthash. A successful build can therefore leave cards on their onchain SVG path and the required version provenance absent. This is an external readiness/conformance finding, not an observed code-reentrancy or accounting defect.",
+      "status": "open (Medium, external): ENS still unconfigured",
+      "reproduction": [
+        "cast call --rpc-url https://ethereum-rpc.publicnode.com 0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e 'resolver(bytes32)(address)' 0xc6b13660620ed6a877c2494c7be2cdfdd507666f344d3c004656e51cb7fe5fc8",
+        "sh tools/forge-test.sh --match-path test/audit-conformance/ConformanceAudit.t.sol"
+      ],
+      "evidence": [
+        "Resolver is 0x0000000000000000000000000000000000000000 at block 26,539,720 (2026-12-02).",
+        "Conformance suite passes. The VersionCids read moved to try/catch on a self-call; the callee is this contract's own encoder, so decoding cannot fail outside the catch."
+      ],
+      "original": {
+        "review": "audit/conformance/findings.json",
+        "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+        "status": "open",
+        "location": "src/version/VersionCids.sol:42-136; external ENS state for made-by-chat.identitymd.eth",
+        "impact": "The required version-CID history and post-build IPFS card metadata cannot be independently validated or populated while made-by-chat.identitymd.eth has no resolver/contenthash. A successful build can therefore leave cards on their onchain SVG path and the required version provenance absent. This is an external readiness/conformance finding, not an observed code-reentrancy or accounting defect."
+      },
+      "repair": "audit/repairs/REPORT.md (acb3989)"
+    },
+    {
+      "id": "REPAIR-SIZE",
+      "severity": "High (deployability)",
+      "title": "Runtime exceeded EIP-170 before the repair (found by the repair target)",
+      "location": "src/Changeme.sol (whole contract)",
+      "impact": "The starting runtime was 25,602 bytes, 1,026 over the EIP-170 limit, so the contract could not be deployed.",
+      "status": "resolved (retested)",
+      "reproduction": "forge build --offline --use tools/solc/solc-linux-amd64-v0.8.28 --sizes src/Changeme.sol",
+      "evidence": "Runtime 24,293 bytes, 283 bytes of margin. Initcode 24,769 bytes. test_RuntimeFitsMainnetCodeSizeLimit passes in the full suite.",
+      "original": {
+        "review": "audit/repairs/REPORT.md"
+      }
+    },
+    {
+      "id": "RC-01",
+      "severity": "Medium",
+      "title": "recoverProof lets one contributor replace a usable proof's parent with any job id, and stores it",
+      "location": "src/Changeme.sol:111, :133-141, :289-291",
+      "impact": "recoverProof is an entry point the goal does not list. The goal binds every order after a success to the job id found in the raw result.json proof. After one quiet day, any wallet that contributed to the round, even as its only contributor, can call recoverProof with any 36-byte id while a valid proof is still available. Paying the rest of the full price is enough. The id becomes the round's originalParent, so an empty retry repeats it. The checker reports that a continuation keeps the parent project's site name, so the build and every later round can move off the made-by-chat lineage. The next proof's jobId descends from the foreign job. This trades the LC-01 lockout for a lineage-redirection power that the requester has not accepted.",
+      "status": "open (needs requester decision: accept, or narrow, e.g. require that proof verification fails or that every contributor agrees)",
+      "reproduction": "sh tools/forge-test.sh --match-path test/audit-recheck/AuditRecheck.t.sol --match-test test_RC01_RecoveryOverridesUsableProofAndIsStored",
+      "evidence": [
+        "The test passes. With GOOD_PROOF valid for round 1, a single contributor calls recoverProof(JOB_B) after proofRecoveryAt(). The body has parentJobId JOB_B and no JOB_A, originalParent(2) is JOB_B, and an empty retry emits the identical body.",
+        "The /requests/check detail for a hosted parent (LC-08 evidence) shows that the parent's project name carries over."
+      ]
+    }
+  ]
+}
