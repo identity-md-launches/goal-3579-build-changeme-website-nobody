@@ -32,7 +32,11 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         bool pending;
         bool failed;
         bool succeeded;
+        // Set by the first callback for the current request; later duplicates are ignored.
+        bool answered;
+        uint8 failStatus;
         string uri;
+        bytes32 failReason;
     }
     mapping(uint256 => Round) private _rounds;
     mapping(bytes32 => uint256) public requestRound;
@@ -142,14 +146,13 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         if (!knownRequest[requestId]) revert UnknownRequestId();
         uint256 round = requestRound[requestId];
         Round storage r = _rounds[round];
-        if (r.requestId != requestId) return;
+        if (r.requestId != requestId || r.answered) return;
+        r.answered = true;
         r.resultHash = resultHash;
         string memory clippedUri = _cut(uri);
         r.uri = clippedUri;
         if (resultHash == bytes32(0)) {
-            r.pending = false;
-            r.failed = true;
-            r.failedAt = uint64(block.timestamp);
+            _fail(r, IntakeConfig.STATUS_FAILED, bytes32(0));
             emit BuildFailed(round, requestId, IntakeConfig.STATUS_FAILED, bytes32(0), r.failedAt);
         } else {
             r.pending = false;
@@ -169,20 +172,26 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         if (!knownRequest[requestId]) revert UnknownRequestId();
         uint256 round = requestRound[requestId];
         Round storage r = _rounds[round];
-        if (r.requestId != requestId) return;
+        if (r.requestId != requestId || r.answered) return;
+        r.answered = true;
+        _fail(r, status, reason);
+        emit BuildFailed(round, requestId, status, reason, r.failedAt);
+    }
+
+    /// @dev Marks the round failed. A late failure after a timeout keeps the timeout's clock for skip.
+    function _fail(Round storage r, uint8 status, bytes32 reason) private {
+        if (!r.failed) r.failedAt = uint64(block.timestamp);
         r.pending = false;
         r.failed = true;
-        r.failedAt = uint64(block.timestamp);
-        emit BuildFailed(round, requestId, status, reason, r.failedAt);
+        r.failStatus = status;
+        r.failReason = reason;
     }
 
     function markTimedOut() external {
         uint256 round = currentRound();
         Round storage r = _rounds[round];
         if (!r.pending || block.timestamp < uint256(r.orderedAt) + TIMEOUT) revert TooEarly();
-        r.pending = false;
-        r.failed = true;
-        r.failedAt = uint64(block.timestamp);
+        _fail(r, IntakeConfig.STATUS_FAILED, bytes32(0));
         emit BuildFailed(round, r.requestId, IntakeConfig.STATUS_FAILED, bytes32(0), r.failedAt);
     }
 
@@ -212,6 +221,7 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         r.orderedAt = uint64(block.timestamp);
         r.pending = true;
         r.failed = false;
+        r.answered = false;
         knownRequest[id] = true;
         requestRound[id] = round;
         if (!explicitParent) _originalParent[round] = parent;
@@ -275,6 +285,12 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
             r.succeeded,
             r.uri
         );
+    }
+
+    /// @notice Status and reason of the round's last failure (0, 0 if it never failed).
+    function roundFailure(uint256 round) external view returns (uint8 status, bytes32 reason, bool answered) {
+        Round storage r = _rounds[round];
+        return (r.failStatus, r.failReason, r.answered);
     }
 
     function messageAt(uint256 round, uint256 slot) external view returns (address author, string memory message) {
