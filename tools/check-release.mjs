@@ -1,28 +1,15 @@
 #!/usr/bin/env node
-// Gated release-handoff readiness check for `changeme`.
-//
-// This is a report, not a publisher: it never builds a site, deploys a contract, or submits a
-// paid job. It runs the full test suite, validates the final independent review's structure and
-// disposition, re-verifies the reviewed sourceHash against the current release source, checks
-// the stored body-check evidence against the files it claims to describe, confirms every rule
-// has test coverage, and checks the compiled contract's deploy shape (size, no constructor
-// arguments, no unlinked libraries, ABI matches docs/ABI.json).
-//
-// Exit-code decision (see docs/DEPLOY.md "Reading this gate's exit code"): a nonzero exit means
-// this script could not finish evaluating release readiness (a missing file it needs, a tool it
-// could not run, output it could not parse). Exit 0 means the script finished its evaluation and
-// printed a trustworthy report; the report's own `releaseReady` field and `blockers` array carry
-// the actual verdict, which may honestly be `false` with every reason listed. Collapsing both
-// meanings onto one exit code would force this script to either lie about readiness to exit 0, or
-// make "I evaluated this correctly" indistinguishable from "I crashed before I could tell you
-// anything" — neither is acceptable for a release gate whose whole job is to stay honest.
-
+// Read-only release evaluation. Reporting: 0 when evaluated; strict: 1 when blocked; errors: 2.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, lstatSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = process.cwd();
+// Dependency injection is available to isolated regressions, never through CLI flags.
+export function evaluate({ root = process.cwd(), run = execFileSync, strict = false } = {}) {
+
+const ROOT = root;
 const blockers = [];
 const checks = [];
 
@@ -43,14 +30,14 @@ function sha256Hex(buffer) {
 }
 
 function git(args) {
-    return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+    return run('git', args, { cwd: ROOT, encoding: 'utf8' });
 }
 
 function walkSolFiles(dir) {
     const out = [];
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) out.push(...walkSolFiles(full));
+        if (entry.isDirectory() && entry.name !== 'scratch') out.push(...walkSolFiles(full));
         else if (entry.name.endsWith('.sol')) out.push(full);
     }
     return out;
@@ -63,29 +50,49 @@ function main() {
     record('git rev-parse HEAD', headCommit);
 
     // --- 1. Final independent review: structure, disposition, independence -----------------
-    const findingsPath = 'audit/final/findings.json';
+    const findingsPath = 'audit/e4/final/findings.json';
     if (!existsSync(path.join(ROOT, findingsPath))) {
         throw new Fatal(`missing ${findingsPath}: no final independent review to gate on`);
     }
     try {
-        execFileSync('node', ['tools/check-audit.mjs', findingsPath], { cwd: ROOT, encoding: 'utf8' });
+        run('node', ['tools/check-audit.mjs', findingsPath], { cwd: ROOT, encoding: 'utf8' });
         record(`node tools/check-audit.mjs ${findingsPath}`, 'structure valid');
     } catch (error) {
         throw new Fatal(`tools/check-audit.mjs rejected ${findingsPath}: ${error.stdout || error.message}`);
     }
     const final = readJson(findingsPath);
+    const verdictCommit = '29697233492254a0e276a2961e2521652cc43870';
+    // This handoff consumes this exact independent verdict. A replacement review needs a
+    // reviewed gate update, not mutable booleans in an otherwise unbound report.
+    const reviewedEvidence = ['audit/e4/final', 'audit/e4/publication-repair', 'audit/e4/site',
+        'audit/final', 'tools/forge-test.sh', 'tools/check-audit.mjs', 'script/Deploy.s.sol'];
+    const reviewedTests = ['test', ':!test/release-gate', ':!test/scratch'];
+    if (git(['diff', '--name-only', verdictCommit, '--', ...reviewedTests]).trim() ||
+        git(['status', '--porcelain', '--untracked-files=all', '--', ...reviewedTests]).trim() ||
+        git(['ls-files', '--others', '--', ...reviewedTests]).trim())
+        blocker('unreviewed change to contract tests or rule evidence');
+    if (git(['diff', '--name-only', verdictCommit, '--', ...reviewedEvidence]).trim())
+        blocker('unreviewed change to pinned audit evidence or release execution inputs');
 
-    if (final.independent !== true) blocker('audit/final/findings.json: independent must be true');
-    if (!final.reviewer || !String(final.reviewer).trim()) blocker('audit/final/findings.json: reviewer identity missing');
-    if (!final.independence || !String(final.independence).trim()) {
-        blocker('audit/final/findings.json: independence (how it was kept) is not documented');
-    } else {
-        record('reviewer independence statement', final.independence);
+
+    if (final.independent !== true) blocker('audit/e4/final/findings.json: independent must be true');
+    if (!final.reviewer || !String(final.reviewer).trim()) blocker('audit/e4/final/findings.json: reviewer identity missing');
+    // E4 records session-level independence in reviewer and REPORT.md, not a separate field.
+    const reviewText = readFileSync(path.join(ROOT, 'audit/e4/final/REPORT.md'), 'utf8');
+    if (!reviewText.includes(final.sourceHash) || !reviewText.includes(final.reviewedCommit))
+        blocker('final REPORT.md contradicts the review source pin');
+    if (!/independence/i.test(reviewText)) blocker('final REPORT.md lacks independence evidence');
+    for (const field of ['releaseReady', 'predeploymentReady', 'firstPaidRoundVerified']) {
+        if (final[field] !== true) blocker(`final review ${field} is not true`);
     }
+    // Evidence cannot be silently edited after the independent review lands.
+    const evidencePaths = ['audit/e4/final', 'audit/e4/publication-repair', 'audit/e4/site'];
+    if (git(['status', '--porcelain', '--untracked-files=all', '--', ...evidencePaths]).trim())
+        blocker('unreviewed working-tree audit evidence changes');
 
     const isAncestor = (() => {
         try {
-            execFileSync('git', ['merge-base', '--is-ancestor', final.reviewedCommit, headCommit], { cwd: ROOT });
+            run('git', ['merge-base', '--is-ancestor', final.reviewedCommit, headCommit], { cwd: ROOT });
             return true;
         } catch {
             return false;
@@ -100,31 +107,31 @@ function main() {
     for (const f of openByStatus) {
         blocker(`finding ${f.id} (${f.severity}) is not resolved: status=${f.status}`);
     }
-    const declaredUnresolved = Array.isArray(final.unresolved) ? final.unresolved : [];
-    const byStatusIds = new Set(openByStatus.map(f => f.id));
-    for (const id of declaredUnresolved) {
-        if (!byStatusIds.has(id)) blocker(`finding ${id} is listed in unresolved[] but its findings[] entry does not say status != resolved; the review is internally inconsistent`);
-    }
-    if (final.deploymentReady !== false && declaredUnresolved.length > 0) {
-        blocker('audit/final/findings.json: deploymentReady is not false despite unresolved findings');
-    }
-    if (declaredUnresolved.length === 0 && final.deploymentReady !== true) {
-        blocker('audit/final/findings.json: no unresolved findings but deploymentReady is not true');
-    }
+    const declaredUnresolved = openByStatus.map(f => f.id);
+    if (final.unresolved !== undefined &&
+        JSON.stringify([...final.unresolved].sort()) !== JSON.stringify([...declaredUnresolved].sort()))
+        blocker('final unresolved list contradicts finding statuses');
+    if (final.deploymentReady !== undefined && final.deploymentReady !== true)
+        blocker('final deploymentReady is not true');
+    if (declaredUnresolved.length && [final.releaseReady, final.predeploymentReady, final.deploymentReady].includes(true))
+        blocker('final readiness contradicts open findings');
     record('final review disposition', `${declaredUnresolved.length} unresolved ID(s): ${declaredUnresolved.join(', ') || 'none'}`);
-
-    if (Array.isArray(final.unverifiedRequirements) && final.unverifiedRequirements.length > 0) {
-        for (const req of final.unverifiedRequirements) {
-            blocker(`unverified requirement: ${req}`);
-        }
+    for (const req of final.unverifiedRequirements || []) blocker(`unverified requirement: ${req}`);
+    // Preserve historical IDs; a later review must explicitly dispose of each one.
+    const historical = readJson('audit/final/findings.json');
+    for (const f of historical.findings) {
+        if (!final.findings.some(current => current.id === f.id)) blocker(`historical finding ${f.id} missing from final review`);
     }
 
     // --- 2. sourceHash: recompute the documented scheme against HEAD, compare to the review ---
     const scheme = 'changeme-source-v1';
     const sourcePaths = ['src', 'lib', 'foundry.toml', 'remappings.txt', 'tools/solc'];
+    if (git(['status', '--porcelain', '--untracked-files=all', '--', ...sourcePaths]).trim() ||
+        git(['ls-files', '--others', '--', ...sourcePaths]).trim())
+        blocker('unreviewed source changes in index or working tree (including untracked/ignored files)');
     let tree;
     try {
-        tree = execFileSync('git', ['ls-tree', '-rz', '--full-tree', headCommit, '--', ...sourcePaths], { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
+        tree = run('git', ['ls-tree', '-rz', '--full-tree', headCommit, '--', ...sourcePaths], { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
     } catch (error) {
         throw new Fatal(`git ls-tree failed: ${error.message}`);
     }
@@ -144,7 +151,12 @@ function main() {
     const digest = createHash('sha256');
     digest.update(Buffer.from(`${scheme}\0`, 'binary'));
     for (const [filePathBuf, mode, objectId] of entries) {
-        const content = execFileSync('git', ['cat-file', 'blob', objectId], { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 });
+        const content = run('git', ['cat-file', 'blob', objectId], { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 });
+        const checkoutPath = path.join(ROOT, filePathBuf.toString());
+        const info = lstatSync(checkoutPath);
+        if (!info.isFile() || !readFileSync(checkoutPath).equals(content) ||
+            ((info.mode & 0o111) ? '100755' : '100644') !== mode)
+            blocker(`unreviewed checkout content/mode differs from source blob: ${filePathBuf}`);
         digest.update(Buffer.concat([filePathBuf, Buffer.from('\0'), Buffer.from(mode), Buffer.from('\0'), createHash('sha256').update(content).digest()]));
     }
     const computedSourceHash = digest.digest('hex');
@@ -157,7 +169,7 @@ function main() {
     let testOutput;
     let testExit = 0;
     try {
-        testOutput = execFileSync('sh', ['tools/forge-test.sh'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+        testOutput = run('sh', ['tools/forge-test.sh'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     } catch (error) {
         testOutput = `${error.stdout || ''}${error.stderr || ''}`;
         testExit = typeof error.status === 'number' ? error.status : 1;
@@ -171,6 +183,7 @@ function main() {
     const failed = Number(failedStr);
     const skipped = Number(skippedStr);
     record('sh tools/forge-test.sh', `${passed} passed, ${failed} failed, ${skipped} skipped`);
+    if (testExit !== 0) blocker(`test runner exited ${testExit}`);
     if (passed === 0) blocker('test suite reported zero passed tests');
     if (failed > 0) blocker(`test suite reported ${failed} failed test(s)`);
     if (skipped > 0) blocker(`test suite reported ${skipped} skipped test(s)`);
@@ -178,33 +191,39 @@ function main() {
     // --- 4. Rule coverage: every RULES.md table cites tests that exist -----------------------
     const testDir = path.join(ROOT, 'test');
     const solSources = walkSolFiles(testDir).map(p => readFileSync(p, 'utf8')).join('\n');
-    const rulesFiles = walkSolFiles(testDir).filter(() => false); // placeholder, replaced below
     const rulesMdPaths = [];
     (function collect(dir) {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
             const full = path.join(dir, entry.name);
-            if (entry.isDirectory()) collect(full);
+            if (entry.isDirectory() && entry.name !== 'scratch') collect(full);
             else if (entry.name === 'RULES.md') rulesMdPaths.push(full);
         }
     })(testDir);
     if (rulesMdPaths.length === 0) {
         blocker('no test/*/RULES.md rule-coverage tables found');
     }
+    for (const suite of ['rules-add', 'rules-callbacks', 'rules-hostile', 'rules-recovery']) {
+        if (!rulesMdPaths.includes(path.join(testDir, suite, 'RULES.md')))
+            blocker(`missing required rule table ${suite}/RULES.md`);
+    }
     let ruleRows = 0;
     let ruleTestsCited = 0;
     for (const rulesPath of rulesMdPaths) {
         const text = readFileSync(rulesPath, 'utf8');
         const lines = text.split('\n').filter(l => l.trim().startsWith('|'));
+        if (lines.length < 3) blocker(`${path.relative(ROOT, rulesPath)}: empty rule table`);
         for (const line of lines.slice(2)) { // skip header + separator row
-            const cells = line.split('|').map(c => c.trim()).filter((_, i) => i !== 0);
+            const cells = line.trim().split('|').slice(1, -1).map(c => c.trim());
             if (cells.length < 2) continue;
             const testCell = cells[1];
             const names = [...testCell.matchAll(/`(\w+)`/g)].map(m => m[1]).filter(n => n.startsWith('test'));
-            if (names.length === 0) continue;
+            if (names.length === 0) blocker(`${path.relative(ROOT, rulesPath)}: rule has no cited test`);
+            if (cells.length >= 3 && !/^Pass\b/i.test(cells[2])) blocker(`${path.relative(ROOT, rulesPath)}: rule is not passing`);
             ruleRows++;
             for (const name of names) {
                 ruleTestsCited++;
                 const re = new RegExp(`function ${name}\\s*\\(`);
+                if (!new RegExp(`\\[PASS\\] [^\\n]* :: ${name}\\(`).test(testOutput)) blocker(`rule test ${name} did not execute successfully`);
                 if (!re.test(solSources)) {
                     blocker(`${path.relative(ROOT, rulesPath)}: cites test \`${name}\` which no longer exists under test/`);
                 }
@@ -219,43 +238,55 @@ function main() {
         blocker('no outer site found at dist/index.html; outer-site rules (frame, bottom bar, chat panel, empty-state) have no implementation to test (matches FINAL-SITE-01)');
     }
 
-    // --- 5. Body variant evidence: stored /requests/check results match current source files -
-    const bodyEvidencePath = 'audit/final/evidence/body-checks.json';
-    if (!existsSync(path.join(ROOT, bodyEvidencePath))) {
-        blocker(`missing ${bodyEvidencePath}: no stored evidence that generated body variants were checked`);
-    } else {
-        const evidence = readJson(bodyEvidencePath);
-        if (!Array.isArray(evidence) || evidence.length === 0) {
-            blocker(`${bodyEvidencePath} is empty or not an array`);
-        } else {
-            for (const entry of evidence) {
-                const file = entry.inputFile;
-                if (!file || !existsSync(path.join(ROOT, file))) {
-                    blocker(`body evidence references missing input file ${file}`);
-                    continue;
-                }
-                const actualHash = sha256Hex(readFileSync(path.join(ROOT, file)));
-                if (actualHash !== entry.inputSha256) {
-                    blocker(`body evidence for ${file} is stale: recorded sha256 ${entry.inputSha256} does not match the current file (${actualHash})`);
-                }
-                if (entry.httpStatus !== 200) {
-                    blocker(`body evidence for ${file}: httpStatus ${entry.httpStatus} (expected 200 from /requests/check)`);
-                    continue;
-                }
-                const bodyBlockers = entry.response && entry.response.blockers;
-                if (!Array.isArray(bodyBlockers)) {
-                    blocker(`body evidence for ${file}: response.blockers is missing`);
-                } else if (file.includes('hosted-parent')) {
-                    if (!(bodyBlockers.length === 1 && bodyBlockers[0].code === 'invalid_input')) {
-                        blocker(`body evidence for ${file}: expected exactly one invalid_input blocker (hosted-parent pre-success retry is a known incompatibility), got ${JSON.stringify(bodyBlockers)}`);
-                    }
-                } else if (bodyBlockers.length > 0) {
-                    blocker(`body evidence for ${file}: expected no blockers, got ${JSON.stringify(bodyBlockers)}`);
-                }
-            }
-            record(`${bodyEvidencePath}`, `${evidence.length} body variant(s) checked`);
-        }
+    const acceptance = readJson('audit/e4/site/acceptance.json');
+    const pending = (acceptance.cases || []).filter(c => c.status !== 'passed');
+    if (!acceptance.cases?.length || acceptance.status !== 'resolved' || pending.length)
+        blocker('site acceptance incomplete: FINAL-SITE-01 remains blocked');
+    const milestones = {
+        site: { artifactExists: existsSync(outerSiteCandidate), pending: pending.map(c => c.id) },
+        publication: { firstPaidRoundVerified: final.firstPaidRoundVerified === true,
+            unresolved: declaredUnresolved.filter(id => ['LC-08', 'LC-10', 'CONFORMANCE-001', 'E4P-01'].includes(id)) }
+    };
+
+    // All thirteen required emitted variants must be present and accepted. HTTP 200 alone
+    // is not acceptance; the known hosted-parent rejection remains a release blocker.
+    const required = ['open', 'continue', 'recovery', 'empty-retry-before-success',
+        'empty-retry-after-success', 'override-before-success-hosted',
+        'override-before-success-unhosted', 'override-after-success-hosted',
+        'override-after-success-unhosted', 'empty-retry-after-pre-success-overrides',
+        'empty-retry-after-post-success-overrides', 'initial-open-before-skip',
+        'open-after-skip-before-success'];
+    const emitted = readJson('audit/e4/publication-repair/evidence/emitted-bodies.json');
+    const evidence = readJson('audit/e4/final/body-rechecks.json');
+    if (evidence.url !== 'https://api.imd.fun/requests/check' || emitted.exitCode !== 0)
+        blocker('body evidence endpoint or emission status invalid');
+    for (const list of [emitted.variants, evidence.checks]) {
+        if (!Array.isArray(list) || list.length !== required.length ||
+            new Set(list.map(e => e.variant)).size !== required.length ||
+            list.some(e => !required.includes(e.variant))) blocker('required body matrix missing, duplicated or unexpected variants');
     }
+    for (const name of required) {
+        const variant = emitted.variants.find(e => e.variant === name);
+        const receipt = evidence.checks.find(e => e.variant === name);
+        if (!variant || !receipt) { blocker(`missing required body ${name}`); continue; }
+        const base = 'audit/e4/publication-repair/evidence/bodies/';
+        if (variant.bodyFile !== `${base}${name}.body.json` || variant.inputFile !== `${base}${name}.input.json`) {
+            blocker(`body evidence ${name}: unexpected input/body path`);
+            continue;
+        }
+        const body = readFileSync(path.join(ROOT, variant.bodyFile));
+        const input = readFileSync(path.join(ROOT, variant.inputFile));
+        const envelope = Buffer.concat([Buffer.from('{"action":' + JSON.stringify(variant.action.split('@')[0]) + ',"input":'), body, Buffer.from('}')]);
+        if (!input.equals(envelope) || sha256Hex(body) !== variant.bodySha256 ||
+            sha256Hex(input) !== variant.inputSha256 || sha256Hex(input) !== receipt.inputSha256)
+            blocker(`body evidence ${name}: input/body hash or envelope mismatch`);
+        if (sha256Hex(receipt.responseText) !== receipt.responseSha256)
+            blocker(`body evidence ${name}: response hash mismatch`);
+        const response = JSON.parse(receipt.responseText);
+        if (receipt.httpStatus !== 200 || !Array.isArray(response.blockers) || response.blockers.length)
+            blocker(`required body ${name} rejected or lacks acceptance evidence`);
+    }
+    record('e4 body receipt integrity and acceptance', `${required.length} required variants evaluated`);
 
     // --- 6. Deployable size and one-contract manifest assumptions ----------------------------
     const artifactPath = 'out/Changeme.sol/Changeme.json';
@@ -263,6 +294,12 @@ function main() {
         throw new Fatal(`missing build artifact ${artifactPath}; forge build must run before this check`);
     }
     const artifact = readJson(artifactPath);
+    for (const section of ['bytecode', 'deployedBytecode']) {
+        if (!/^0x(?:[0-9a-fA-F]{2})+$/.test(artifact[section]?.object || ''))
+            throw new Fatal(`invalid or empty ${section}`);
+        if (Object.keys(artifact[section]?.linkReferences || {}).length)
+            blocker(`${section} has unresolved library link references`);
+    }
     const runtimeBytes = (artifact.deployedBytecode.object.length - 2) / 2;
     const initcodeBytes = (artifact.bytecode.object.length - 2) / 2;
     record('compiled Changeme size', `runtime ${runtimeBytes} B, initcode ${initcodeBytes} B`);
@@ -291,14 +328,16 @@ function main() {
     }
     record('docs/ABI.json vs compiled ABI', JSON.stringify(docsAbi) === JSON.stringify(artifact.abi) ? 'identical' : 'differs');
 
-    return { headCommit, final, computedSourceHash, passed, failed, skipped, runtimeBytes, initcodeBytes };
+    return { headCommit, final, computedSourceHash, milestones };
 }
 
 try {
-    const { headCommit, final, computedSourceHash } = main();
+    const { headCommit, final, computedSourceHash, milestones } = main();
     const releaseReady = blockers.length === 0;
     const report = {
         releaseReady,
+        milestones,
+        unresolved: final.findings.filter(f => f.status !== 'resolved').map(f => f.id),
         reviewedRevision: final.reviewedCommit,
         headCommit,
         sourceHash: computedSourceHash,
@@ -306,8 +345,7 @@ try {
         blockers,
         checks,
     };
-    console.log(JSON.stringify(report, null, 2));
-    process.exitCode = 0;
+    return { report, exitCode: strict && !releaseReady ? 1 : 0 };
 } catch (error) {
     const report = {
         releaseReady: false,
@@ -315,7 +353,16 @@ try {
         blockers,
         checks,
     };
-    console.log(JSON.stringify(report, null, 2));
-    console.error(`check-release: internal error: ${error.message}`);
-    process.exitCode = 2;
+    return { report, exitCode: 2 };
+}
+
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    const args = process.argv.slice(2);
+    const result = args.some(a => a !== '--strict') || args.length > 1
+        ? { exitCode: 2, report: { releaseReady: false, internalError: 'usage: node tools/check-release.mjs [--strict]' } }
+        : evaluate({ strict: args.includes('--strict') });
+    console.log(JSON.stringify(result.report, null, 2));
+    process.exitCode = result.exitCode;
 }

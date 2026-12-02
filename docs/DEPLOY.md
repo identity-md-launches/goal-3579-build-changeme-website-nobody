@@ -1,186 +1,157 @@
-# Deploying `changeme`
+# Changeme release handoff
 
-**Current status: NOT READY.** `node tools/check-release.mjs` reports `releaseReady: false` with
-eight open independent-review findings (`LC-01`, `LC-02`, `LC-04`, `LC-08`, `LC-10`,
-`CONFORMANCE-001`, `RC-01`, `FINAL-SITE-01`) and no outer site in the repository. This page
-describes the deployment package and the gate that must pass before anyone runs it with
-`--broadcast`. It does not deploy anything, and no target in this batch does either.
+**Release blocked. Do not deploy or place paid orders.** The binding goal remains one immutable
+Ethereum mainnet ERC-721 `changeme` / `CHANGE`, without an owner, proxy, pause, ERC-20 token,
+pool, supply cap or royalties, plus the specified website. No severity is waived. Report
+completion, passing regression tests and a site specification are not permission to deploy.
 
-## What this is
+The independent verdict is [e4 final](../audit/e4/final/findings.json), reviewed revision
+`2483a92a88c9489417adc2ecfeb9e9fd15d48e62`, sourceHash
+`45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7`
+(`changeme-source-v1`). Its nine open IDs remain authoritative:
+`LC-01`, `LC-02`, `LC-04`, `LC-08`, `LC-10`, `CONFORMANCE-001`, `FINAL-SITE-01`,
+`E4P-01`, `E4P-02`. Historical findings are preserved. RC-01 and E4P-03 are resolved in
+the final review. This handoff corrects the E4P-02 ABI and guidance, but does not change the
+independent finding to resolved. Independent gate review must confirm the correction.
+Contract source is unchanged after final review.
 
-A gated **release handoff**: a deploy script, the frozen ABI, and a readiness checker. Running
-`script/Deploy.s.sol` against mainnet is a decision for whoever holds the deploying key, made only
-after `tools/check-release.mjs` reports `releaseReady: true`.
-
-| | |
-|---|---|
-| Contract | `src/Changeme.sol` : `Changeme` |
-| Constructor | none (`Changeme()`, no arguments) — confirmed by `docs/ABI.json`'s `constructor` entry and `forge build`'s empty `deployedBytecode.linkReferences` |
-| Chain | Ethereum mainnet (chain id `1`) |
-| Owner / admin | none — immutable, no pause, no proxy, no ERC-20, no pool |
-| Fixed addresses (baked in, not constructor args) | IMD `0xD34a99Bc0f67aE1bbd63C660e6d0b0dd03E263B7`; Intake `0xa43e6F75ee006411F79Ac1C84120606C2330DE82` (see `docs/INTAKE.md`) |
-| Compiler | solc `0.8.28`, optimizer runs `200`, EVM `cancun` — pinned at `tools/solc/solc-linux-amd64-v0.8.28` (`foundry.toml`) |
-| Deployable size | runtime 24,535 B (41 B under the EIP-170 limit of 24,576 B), initcode 25,011 B |
-| Mint price | `price / 5` IMD per message (`ceil`), where `price = Intake.priceOf(action, IMD)` |
-| Royalties | none |
-| Max supply | none (no cap) |
-
-## Deploying (when the gate is green)
+## Gate commands and exit codes
 
 ```sh
-forge build --offline --use tools/solc/solc-linux-amd64-v0.8.28
-node tools/check-release.mjs   # must print "releaseReady": true
-forge script script/Deploy.s.sol:DeployChangeme \
-    --rpc-url "$MAINNET_RPC_URL" --broadcast --private-key "$DEPLOYER_KEY"
+node tools/check-release.mjs
+node tools/check-release.mjs --strict
+node test/release-gate/check.mjs
 ```
 
-`DeployChangeme.run()` deploys exactly one contract — `new Changeme()` — and returns its address.
-There is nothing to initialize afterward: no owner to set, no addresses to wire up, no pause to
-lift. The contract starts accepting `add` calls for round 1 the instant it is deployed.
+Reporting mode exits **0** when evaluation finishes, including `releaseReady:false`.
+Strict mode exits **0 only if releaseReady is true**, **1** for a completed blocked evaluation,
+and **2** for evaluation errors. Reporting mode also exits 2 for evaluation errors. Unknown
+arguments fail. Automation that needs readiness must use `--strict` and require exit 0.
+Currently reporting exits 0 and strict exits 1. The regression command should exit 0 because
+it verifies both blocked and ready behavior using isolated synthetic evidence; its success
+never authorizes deployment.
 
-## Views and events (full surface — see `docs/ABI.json` for exact types)
+The gate checks the e4 verdict and history, independence evidence, ancestry, source hash,
+checkout bytes/modes and untracked source, pinned evidence and execution inputs, complete
+passing tests, actual execution of every RULES.md citation, site artifact and acceptance,
+all 13 required body receipts, bytecode size/linking, constructor/deploy shape, and ABI equality.
+Missing evidence or contradictory status is blocking. HTTP 200 with service blockers is a
+rejection, including the hosted-parent pre-success override; it is never an allowed exception.
+The original final audit and e4 evidence remain pinned to verdict commit
+`29697233492254a0e276a2961e2521652cc43870`. A new review requires an independently reviewed
+gate update. No CLI option swaps evidence, skips tests or waives a finding.
 
-### Views
-- `currentRound()`, `lastSuccessfulRound()` — the active round and the last round with a
-  delivered, nonzero `resultHash`.
-- `roundInfo(round)` — message count, contributed IMD, `requestId`, `resultHash`, `orderedAt`,
-  effective `failedAt` (accounts for an unrecorded timeout), `pending`, `failed`, `succeeded`, and
-  the stored (≤128-byte) `uri`.
-- `roundFailure(round)` — `status`, `reason`, `answered` for the round's current attempt.
-- `messageAt(round, slot)` — one-based `(author, message)`.
-- `roundRequestId(round)`, `knownRequest(requestId)`, `originalParent(round)`.
-- `proofRecoveryAt()` — 0 if unavailable, else the timestamp `recoverProof` opens at for the
-  current round.
-- `roundCid(round)` / `versionCid(round)` / `versionCidBytes(round)` — the ENS-resolved IPFS CID
-  stored for a built round, if any.
-- `resolveVersionCid()` — live ENS contenthash read of `made-by-chat.identitymd.eth`, capped at
-  60,000 gas, used only to refresh the cached CID for the last built round.
-- ERC-721 standard views (`ownerOf`, `tokenURI`, `balanceOf`, …), plus `totalSupply()` and
-  `cardOf(tokenId)` → `(round, slot, message)`.
-- `cardSvg(round, message)` — the onchain SVG used before a round has a CID.
+Read `milestones.site` and `milestones.publication` separately. All 18 site cases in
+[audit/e4/site/acceptance.json](../audit/e4/site/acceptance.json) remain pending;
+`dist/index.html` is absent. Public endpoint 404 observations belong to the final review,
+not to a fresh publication check in this handoff. Exact ENS publication, round/CID attribution,
+screenshots, contract-owned paid continuation and browser proof attachment remain unverified.
+The gate also identifies stale hostile-rule test citations; see the handoff report.
 
-### Events
-- `MessageAdded(round, slot, author, message, paid)`
-- `BuildOrdered(round, requestId, amount, parent)`
-- `BuildResult(round, requestId, resultHash, uri)`
-- `BuildFailed(round, requestId, status, reason, failedAt)`
-- `BuildSkipped(round)`
-- `Saved(round, versionStored)`
-- `CardMinted(tokenId, to, round, slot, message)`
-- `VersionSaved(round, cid)`
-- Standard ERC-721 `Transfer`/`Approval`/`ApprovalForAll`.
+## Deployment package (for a future approved release)
 
-## Fees
+| Property | Reviewed value |
+| --- | --- |
+| Contract | `src/Changeme.sol:Changeme`; constructor `Changeme()` with no arguments |
+| Chain | Ethereum mainnet, chain ID 1 |
+| IMD | `0xd34a99bc0f67ae1bbd63c660e6d0b0dd03e263b7` |
+| Intake | `0xa43e6f75ee006411f79ac1c84120606c2330de82` |
+| Build settings | Repository-pinned solc 0.8.28, optimizer 200, Cancun |
+| Reviewed size | Runtime 24,528 bytes (48 below 24,576); initcode 25,004 bytes |
+| ABI | [ABI.json](ABI.json), regenerated from the compiled artifact |
+| Deployment script | `script/Deploy.s.sol:DeployChangeme`, one `new Changeme()` |
 
-Every `add` pulls `ceil(price / 5)` IMD from the caller via `IMD.transferFrom`, where `price` is
-the freshly quoted `Intake.priceOf(action, IMD)` for `job.open` (before any success) or
-`job.continue` (after). The fifth message in a round, or any message with `push = true`, also
-orders the build: the engine approves Intake for the full current price and pulls whatever is
-still missing (current price minus the round's accumulated dues) from that caller. A price
-increase between the first and fifth message is covered entirely by the final caller; a decrease
-leaves the surplus IMD in the contract — there is no refund path. `retry` always charges the
-caller the full current price again, independent of the round's earlier contributions. No fee
-goes anywhere but Intake: the contract holds no balance-sweeping function and has no owner to
-claim one.
+No deployment address exists in this handoff. Do not invent one. There are no constructor
+settings or administrative initialization steps. A future release must clear every finding
+and required milestone with independent evidence, rerun strict mode, and obtain the separate
+release decision before broadcasting. No broadcast command is part of this assignment.
 
-## Proof acquisition (how a continuation names its parent)
+## Fees and wallet approvals
 
-After a successful build, the next order must carry the raw `result.json` of that build as
-`proof` (`add(message, push, proof)`'s third argument). The contract checks
-`keccak256(proof) == resultHash` of the last successful round and then extracts the job id via
-`ResultProof.extractJobId` — a strict single-pass parser that requires every `jobId` member
-(at any depth) to be a 36-byte UUID-shaped string, all occurrences equal, and rejects the proof
-on `MalformedJson`, `JobIdMissing`, `JobIdConflict`, or wrong shape (see `docs/PROOF.md`). The
-caller is responsible for obtaining the full `result.json` off-chain (e.g. from the build agent's
-output) and submitting it in the same transaction that orders the next round; the parser never
-runs outside that transaction and the contract itself fetches nothing. One day after that proof
-becomes available and nobody has used it, any wallet that contributed a message to the still-open
-round may instead call `recoverProof(proof, at)`, pointing `at` at a 36-byte `"jobId":"<uuid>"`
-member inside the same raw bytes; this sets the round's original parent exactly as a normal proof
-order would.
+Use current `Intake.priceOf(action, IMD)` in base units, not the illustrative 0.1/0.2 labels.
+Before first success the ordinary action is `job.open`; after success it is `job.continue`.
+Let `P` be the live price, `C` the current round's contributed amount, and
+`D = P / 5 + (P % 5 == 0 ? 0 : 1)` using integer arithmetic.
 
-## Timeout, retry, skip
+| Action | Total caller payment |
+| --- | --- |
+| Nonordering add | `D` |
+| Push or fifth add | `D + max(P - (C + D), 0)` |
+| `recoverProof(bytes)` | `max(P - C, 0)` using the continuation price |
+| `retry(parent)` | Full current price for the selected open/continue action |
+| `skip()` / `save()` | No IMD payment; transaction gas still applies |
 
-- A build is **pending** from `BuildOrdered` until a callback or the 1-day `TIMEOUT` elapses.
-- No `add` can run while a round is pending or failed.
-- Silence for `TIMEOUT` after `orderedAt` makes the round **failed**; anyone may record this with
-  `markTimedOut()`, and `retry`/`skip` record it inline if needed.
-- A failure callback before the timeout boundary starts the skip clock at callback time instead.
-- `retry(parent)`: only once `failed` is true. Charges the caller the full current price again.
-  An empty `parent` repeats the round's original order (its stored `originalParent`); a nonempty
-  `parent` must be exactly 36 bytes and orders `job.continue` from that id instead — it is never
-  stored as the round's original parent, so a later empty retry still repeats the original.
-- `skip()`: only once `failed` is true **and** at least `TIMEOUT` has passed since `failedAt`.
-  Clears the failure, invalidates the old `requestId` (so a late callback cannot revive it), and
-  advances to the next round without a build for the skipped one.
-- A callback that arrives after the timeout boundary is still honored if it arrives before the
-  round is retried or skipped; `retry`/`skip` each invalidate the active `requestId`, so a callback
-  racing against either in the same block can lose even though Intake delivered it.
+Approve **Changeme**, not Intake, for exactly the total action payment. Simulate, re-read state,
+and refresh the quote before submitting; changes to price, round or account can invalidate it.
+Zero quotes revert. An explicit retry parent selects continuation even before the first success.
+Changeme approves Intake for the order price. Prior-round funds never reduce a new round's dues.
+Rounding or falling prices can leave surplus permanently in the contract: there is no refund,
+withdrawal or owner sweep. A failed order transaction rolls back its payment and mint, but
+previous messages remain paid. A retry pays anew; it does not reclaim the previous order.
 
-## Outer site vs. inner site — and the honest empty state
+## Proof and delayed recovery
 
-**Outer site** (`changeme.imd.site` and its sibling `made-by-chat.imd.site`): the static shell this
-goal's website target builds and that this handoff does not ship. It must:
-- Load the latest **inner site** full-page in a frame, matching the `fivewords.imd.site` look with
-  `#BFE3FF` in place of its yellow.
-- Restrict the framed page to scripts only, no pop-ups, and leave the tab only on a user click; the
-  frame may load only `made-by-chat.imd.site` or `imd-ipfs.xyz`.
-- Show a bottom bar: `changeme`, `page by strangers`, `‹ version N of N ›`, and a chat button.
-- Open a right-hand chat panel over the site on click: message bubbles with senders, a text input,
-  an `add · 0.1 IMD` button, a `build now · 0.2 IMD` button, and wallet connection — approving
-  **exactly** the IMD due for the action about to be sent, and attaching the raw proof bytes to a
-  push/fifth message automatically when one is required.
-- During a pending build: lock input and show the round's state (`roundInfo`/`roundFailure`); on
-  failure, show a `retry` action with a job-id field and a `skip` action that enables once a day
-  has passed.
+For a post-success ordering add, pass the **exact raw result.json bytes** whose Keccak-256
+matches the last successful round's `resultHash`. Do not parse and reserialize, normalize
+whitespace, or substitute the jobs API response. The archived jobs API bytes differ from the
+canonical raw website result. Validate the hash before approval and attach the original bytes.
+Use the matching Intake completion record when a clipped URI cannot locate the result.
+The contract fetches nothing. First-build and nonordering adds use empty proof (`0x`).
 
-**Inner site** (`made-by-chat.imd.site`, published per round via IPFS and the stored
-`VersionCids` CID): the one-page site the build agent produces and replaces each round, per the
-job's own objective (never wallet connect/signing UI, never a copy of the changeme bar or chat).
+Both normal ordering and `recoverProof(bytes)` call `ResultProof.verifyAndExtract`.
+The semantic JSON parser decodes escaped keys/values and searches nested `jobId` members;
+all must identify the same valid 36-byte UUID-shaped ID. Proofs are bounded at 32 KiB, with
+parser depth bounds. Unavailable, oversized, malformed, conflicting or missing-jobId results
+can still strand an unordered round (LC-01). Parser repairs do not solve availability.
+See [PROOF.md](PROOF.md).
 
-**Honest empty state, before any inner build exists:** round 1 has not yet succeeded — there is no
-CID, no inner site, and `changeme.imd.site`/`made-by-chat.imd.site` currently 404 (`FINAL-SITE-01`,
-open). The outer site must not fabricate an inner page in this state: it should show the same
-locked/empty-state UI it shows during any pending build (no frame content, a plain "no site yet —
-first build in progress" message), the message/chat input to collect the first round's messages,
-and nothing that resembles a finished site until `BuildResult` fires for round 1 and
-`roundInfo(1).succeeded` is true.
+Call **`recoverProof(proof)`**, with one bytes argument, only as a contributor to the current
+unordered round at or after `proofRecoveryAt()`. The timer is one day after the latest
+contribution, not after proof availability; another contribution resets it. Recovery authenticates
+the same raw proof and orders the collected messages, charging only the shortfall. It neither
+mints another card nor bypasses proof authentication. The former offset argument is removed.
+Without usable proof, unordered contributions do not gain the ordered-round retry/skip escape.
 
-## Reading this gate's exit code
+## Build, callback, retry and skip states
 
-`node tools/check-release.mjs` **always exits `0`** once it finishes evaluating readiness —
-whether the verdict is ready or not — and prints a JSON report with `releaseReady`,
-`reviewedRevision`, `sourceHash`, and a `blockers` array naming every unresolved reason, however
-many there are. It exits nonzero (`2`) only when it could not finish the evaluation at all: a
-required file is missing, `forge`/`git` could not run, or output it needed could not be parsed.
-This separates "I checked and it is not ready yet" (a true, complete report, exit `0`) from
-"I could not check" (exit nonzero) — collapsing them onto one exit code would force the script to
-report `releaseReady: true` just to exit `0`, which is the one thing a release gate must never do.
-Treat `releaseReady` in the JSON, not the process exit code, as the actual go/no-go signal before
-running `forge script ... --broadcast`.
+Use `currentRound`, `lastSuccessfulRound`, `roundInfo`, `roundFailure`, `messageAt`,
+`roundRequestId`, `knownRequest`, `originalParent` and `proofRecoveryAt`; exact types and all
+ERC-721/card/version views and events are in the ABI. Original message senders come from
+message data, not the current NFT owner. `BuildOrdered`, `BuildResult`, `BuildFailed`,
+`BuildSkipped`, `MessageAdded`, `Saved` and `VersionSaved` support reconciliation with chain state.
 
-## What the gate checks
+A real outstanding order locks add. At `orderedAt + 86400` without a callback it is effectively
+failed; `markTimedOut`, retry or skip may record this. A delivered failure or zero result hash
+fails the round. Skip opens at `failedAt + 86400`: silent orders therefore need two days from
+ordering, while explicit failure starts its own one-day clock. Retry opens on failure and charges
+the full price. Empty parent repeats the original order. A valid 36-byte override uses
+`job.continue` for that attempt only; it does not replace `originalParent`.
+Before first success IPFS remains `"made-by-chat"`, even for override continuation; afterward it
+is `true`. The hosted-parent pre-success service rejection remains LC-08.
 
-1. The final independent review (`audit/final/findings.json`) passes `tools/check-audit.mjs`'s
-   structure check, declares `independent: true`, documents how independence was kept, and is at
-   or behind `HEAD`.
-2. Every finding's `status` is `resolved` and its `unresolved`/`deploymentReady` fields agree;
-   every listed `unverifiedRequirement` blocks readiness.
-3. The reviewed `sourceHash` (`changeme-source-v1` over `src/`, `lib/`, `foundry.toml`,
-   `remappings.txt`, `tools/solc` at the reviewed commit) is recomputed at `HEAD` and must match —
-   this is what ties the review to the exact release source, not just to a past commit.
-4. `sh tools/forge-test.sh` reports a nonzero, all-passing, zero-skipped test run.
-5. Every `test/*/RULES.md` rule-coverage row cites test functions that still exist, and an outer
-   site actually exists at `dist/index.html` (it currently does not: `FINAL-SITE-01`).
-6. `audit/final/evidence/body-checks.json`'s stored `/requests/check` evidence still matches the
-   current bytes of the body files it claims to describe, got HTTP 200, and shows the expected
-   blocker matrix (empty, except the known `hosted-parent` incompatibility).
-7. The compiled contract's runtime/initcode size, empty library link references, no-argument
-   constructor, single `new Changeme()` in `script/Deploy.s.sol`, and `docs/ABI.json` matching the
-   build output exactly.
+Late callbacks count until retry or skip supersedes the attempt. Intake completion alone is not
+Changeme success if delivery failed (LC-02); the success payload binding limitation remains
+LC-04. URI storage is capped at 128 bytes. ENS resolution during ordering/save is bounded at
+60,000 gas and does not block ordering. The ambiguity latch can permanently prevent later CID
+capture (E4P-01); success is not proof that a CID or screenshot exists. Cards use onchain SVG
+until their round has a saved CID, then `ipfs://{CID}/cards/{ROUND}.png`.
 
-## After launch
+## Outer and inner publications
 
-There is nothing to set after launch: no owner, no admin function, no address this contract lets
-anyone change. The only thing that changes after deployment is content — rounds, cards, and the
-site CID — all driven by paid messages and Intake callbacks, not by any deployer-held key.
+**Outer: `changeme.imd.site`.** Static shell with the reference look, #BFE3FF, full-page frame,
+bottom bar and version arrows, right chat overlay and wallet controls. It alone connects the
+wallet, calculates exact dues, approves and attaches proofs. The frame may load only
+`made-by-chat.imd.site` or `imd-ipfs.xyz`, support scripts, prevent pop-ups, and leave the tab
+only through deliberate user navigation. Browser confinement remains pending acceptance.
+
+**Inner: `made-by-chat.imd.site`.** The generated page, with versions published via IPFS and
+ENS `made-by-chat.identitymd.eth`. It must not add wallet connection, signing, password/key
+forms or copies of the shell bar/chat. This domain is not a sibling outer shell.
+
+Initially, round 1 collects messages: **no version yet, no build in progress**. With a verified
+deployment, valid quote and connected wallet, input is available. Without a verified deployment,
+writes remain unavailable. Show a build-in-progress state only after an actual order; keep
+existing versions browsable during later builds. Distinguish success awaiting CID publication
+from pending execution. Never fabricate a first page, saved version or screenshot.
+See [FRONTEND.md](FRONTEND.md) for the implementation and acceptance requirements; that
+specification alone does not resolve FINAL-SITE-01 or create `dist/index.html`.

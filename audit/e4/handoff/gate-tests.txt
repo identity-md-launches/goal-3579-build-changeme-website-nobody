@@ -1,0 +1,49 @@
+PASS complete synthetic evidence is ready
+PASS every severity blocks while open
+PASS contradictory unresolved list
+PASS missing historical finding
+PASS false final verdict
+PASS missing final verdict
+PASS unverified paid milestone
+PASS unverified requirement
+PASS source mismatch
+PASS checkout byte mismatch
+PASS index or tracked source change
+PASS untracked or ignored source
+PASS unreviewed evidence edit
+PASS dirty evidence
+PASS unreviewed test changes
+PASS missing required rule table
+PASS empty required rule table
+PASS skipped rule row
+PASS divergent review
+PASS missing review
+PASS malformed review
+PASS audit checker failure
+PASS failed tests
+PASS skipped tests
+PASS runner failure despite passing summary
+PASS zero tests
+PASS unparseable runner output
+PASS rule test exists but never ran
+PASS rule test missing
+PASS failed rule row
+PASS uncited rule row
+PASS site spec cannot replace dist
+PASS pending site case
+PASS missing body evidence
+PASS missing required variant
+PASS duplicate variant
+PASS unexpected body path
+PASS stale input hash
+PASS stale response hash
+PASS HTTP failure
+PASS known hosted rejection still blocks
+PASS missing blockers is not acceptance
+PASS ABI mismatch
+PASS oversize runtime
+PASS invalid artifact
+PASS reporting mode completes with releaseReady:false
+PASS real report exit 0 remains blocked
+PASS real strict exit 1 remains blocked
+release-gate: 48 checks passed; report completion is not deployment permission

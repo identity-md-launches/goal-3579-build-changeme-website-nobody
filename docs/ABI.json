@@ -465,11 +465,6 @@
         "name": "proof",
         "type": "bytes",
         "internalType": "bytes"
-      },
-      {
-        "name": "at",
-        "type": "uint256",
-        "internalType": "uint256"
       }
     ],
     "outputs": [],
