@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import {IERC721Receiver} from "@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 
@@ -52,6 +53,29 @@ abstract contract ChangemeCards is ERC721 {
         _cards[tokenId] = Card({round: uint64(round), slot: uint8(slot), message: message});
         _mint(to, tokenId);
         emit CardMinted(tokenId, to, round, slot, message);
+    }
+
+    function safeTransferFrom(address from, address to, uint256 tokenId, bytes memory data) public override {
+        transferFrom(from, to, tokenId);
+        if (to.code.length == 0) return;
+        bytes memory input = abi.encodeCall(IERC721Receiver.onERC721Received, (_msgSender(), from, tokenId, data));
+        bool ok;
+        uint256 size;
+        bytes32 response;
+        assembly ("memory-safe") {
+            ok := call(gas(), to, 0, add(input, 32), mload(input), 0, 32)
+            size := returndatasize()
+            // Preserve conventional receiver errors while bounding revert-data copying.
+            if and(iszero(ok), and(gt(size, 0), iszero(gt(size, 256)))) {
+                let ptr := mload(0x40)
+                returndatacopy(ptr, 0, size)
+                revert(ptr, size)
+            }
+            response := mload(0)
+        }
+        if (!ok || size < 32 || response != bytes32(IERC721Receiver.onERC721Received.selector)) {
+            revert ERC721InvalidReceiver(to);
+        }
     }
 
     // ------------------------------------------------------------------ views

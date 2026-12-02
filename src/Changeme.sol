@@ -65,6 +65,9 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
     error MissingMessages();
     error TransferFailed();
     error RetryPriceZero();
+    error DuplicateRequestId();
+    error InvalidRequestId();
+    error InvalidServiceResponse();
 
     constructor() {}
 
@@ -81,12 +84,15 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         Round storage r = _rounds[round];
         if (r.pending) revert BuildRunning();
         if (r.failed) revert NotFailed();
-        if (r.messages.length >= 5) revert RoundFull();
+        uint256 slot = r.messages.length + 1;
+        if (slot > 5) revert RoundFull();
         if (r.submitted[msg.sender]) revert AlreadySubmitted();
         OrderBody.validateMessage(message);
+        bool order = slot == 5 || push;
+        if (order && proof.length > ResultProof.MAX_PROOF_BYTES) revert ResultProof.ProofTooLarge(proof.length);
         bytes32 quoteAction =
             lastSuccessfulRound() == 0 ? IntakeConfig.ACTION_JOB_OPEN : IntakeConfig.ACTION_JOB_CONTINUE;
-        uint256 price = INTAKE.priceOf(quoteAction, address(IMD));
+        uint256 price = _price(quoteAction);
         if (price == 0) revert RetryPriceZero();
         uint256 due = price / 5 + (price % 5 == 0 ? 0 : 1);
         _take(due);
@@ -94,11 +100,13 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         r.submitted[msg.sender] = true;
         r.messages.push(message);
         r.authors.push(msg.sender);
-        uint256 slot = r.messages.length;
         _mintCard(msg.sender, round, slot, message);
         emit MessageAdded(round, slot, msg.sender, message, due);
-        if (slot == 5 || push) _order(round, proof, new bytes(0), false);
-        else if (proof.length != 0) revert InvalidProof();
+        if (order) {
+            _order(round, proof, new bytes(0), false);
+        } else if (proof.length != 0) {
+            revert InvalidProof();
+        }
     }
 
     function retry(bytes calldata parent) external nonReentrant {
@@ -132,6 +140,7 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
 
     function onResult(bytes32 requestId, bytes32 resultHash, string calldata uri) external override {
         if (msg.sender != address(INTAKE)) revert NotIntake();
+        if (_reentrancyGuardEntered()) revert ReentrancyGuardReentrantCall();
         if (!knownRequest[requestId]) revert UnknownRequestId();
         uint256 round = requestRound[requestId];
         Round storage r = _rounds[round];
@@ -158,6 +167,7 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         override
     {
         if (msg.sender != address(INTAKE)) revert NotIntake();
+        if (_reentrancyGuardEntered()) revert ReentrancyGuardReentrantCall();
         if (!knownRequest[requestId]) revert UnknownRequestId();
         uint256 round = requestRound[requestId];
         Round storage r = _rounds[round];
@@ -176,7 +186,7 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         r.failReason = reason;
     }
 
-    function markTimedOut() external {
+    function markTimedOut() external nonReentrant {
         uint256 round = currentRound();
         Round storage r = _rounds[round];
         if (!_recordTimeout(round, r)) revert TooEarly();
@@ -201,21 +211,35 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         }
         if (lastSuccessfulRound() != 0 && parent.length == 0) revert InvalidProof();
         (bytes32 action, bytes memory body) = OrderBody.encode(round, r.messages, lastSuccessfulRound() != 0, parent);
-        uint256 price = INTAKE.priceOf(action, address(IMD));
+        uint256 price = _price(action);
         if (price == 0) revert RetryPriceZero();
         if (isRetry) _take(price);
         else if (r.contributed < price) _take(price - r.contributed);
-        if (!IMD.approve(address(INTAKE), price)) revert TransferFailed();
+        if (
+            _serviceCall(address(IMD), abi.encodeCall(IMD.approve, (address(INTAKE), price)), false)
+                != bytes32(uint256(1))
+        ) {
+            revert TransferFailed();
+        }
         _saveVersionCid(lastSuccessfulRound());
         bytes4 okSelector = IIntakeJobCallbacks.onResult.selector;
-        bytes32 id = INTAKE.requestWithFailure(
-            action,
-            body,
-            IIntake.Callback(address(this), okSelector),
-            IIntakeJobCallbacks.onFailure.selector,
-            address(IMD),
-            price
+        bytes32 id = _serviceCall(
+            address(INTAKE),
+            abi.encodeCall(
+                INTAKE.requestWithFailure,
+                (
+                    action,
+                    body,
+                    IIntake.Callback(address(this), okSelector),
+                    IIntakeJobCallbacks.onFailure.selector,
+                    address(IMD),
+                    price
+                )
+            ),
+            false
         );
+        if (id == bytes32(0)) revert InvalidRequestId();
+        if (knownRequest[id]) revert DuplicateRequestId();
         r.requestId = id;
         r.orderedAt = uint64(block.timestamp);
         r.pending = true;
@@ -228,7 +252,32 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
     }
 
     function _take(uint256 amount) private {
-        if (amount != 0 && !IMD.transferFrom(msg.sender, address(this), amount)) revert TransferFailed();
+        if (amount == 0) return;
+        bytes memory input = abi.encodeCall(IMD.transferFrom, (msg.sender, address(this), amount));
+        if (_serviceCall(address(IMD), input, false) != bytes32(uint256(1))) revert TransferFailed();
+    }
+
+    function _price(bytes32 action) private returns (uint256) {
+        return uint256(_serviceCall(address(INTAKE), abi.encodeCall(INTAKE.priceOf, (action, address(IMD))), true));
+    }
+
+    /// @dev These fixed services return one word. Preserve small errors without copying larger responses.
+    function _serviceCall(address target, bytes memory input, bool readOnly) private returns (bytes32 word) {
+        bool ok;
+        uint256 size;
+        assembly ("memory-safe") {
+            switch readOnly
+            case 0 { ok := call(gas(), target, 0, add(input, 32), mload(input), 0, 32) }
+            default { ok := staticcall(gas(), target, add(input, 32), mload(input), 0, 32) }
+            size := returndatasize()
+            if and(iszero(ok), iszero(gt(size, 256))) {
+                let ptr := mload(0x40)
+                returndatacopy(ptr, 0, size)
+                revert(ptr, size)
+            }
+            word := mload(0)
+        }
+        if (!ok || size != 32) revert InvalidServiceResponse();
     }
 
     function _cut(string calldata value) private pure returns (string memory) {

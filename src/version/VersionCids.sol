@@ -40,9 +40,12 @@ abstract contract VersionCids {
     // ------------------------------------------------------------------ reading
 
     /// @notice Resolves and decodes the current contenthash; empty when there is no usable CID.
-    /// @dev External only so that `_readVersionCid` can run it under a hard gas cap. It is a view
-    ///      with no side effects, so anyone may call it.
+    /// @dev Public reads use the same hard gas cap as saves.
     function resolveVersionCid() external view returns (bytes memory cid) {
+        if (msg.sender != address(this)) {
+            (, cid) = _readVersionCid();
+            return cid;
+        }
         bytes memory ch = _fetchContenthash();
         if (ch.length == 0) return cid;
         (bool ok, bytes memory decoded) = CidCodec.decodeContenthash(ch);
