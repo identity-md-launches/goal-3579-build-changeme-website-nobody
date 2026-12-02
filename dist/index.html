@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src https://made-by-chat.imd.site https://imd-ipfs.xyz; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'">
+  <title>changeme — page by strangers</title>
+  <link rel="stylesheet" href="./assets/shell.css">
+</head>
+<body>
+  <main class="shell" data-changeme-shell>
+    <div class="frame-wrap" data-changeme-frame-wrap>
+      <div class="frame-empty" data-changeme-frame-empty>the page is waiting for its first version</div>
+      <div data-changeme-frame aria-label="generated website"></div>
+    </div>
+    <nav class="bar" aria-label="changeme navigation">
+      <span class="brand">changeme</span><span class="tagline">page by strangers</span>
+      <button type="button" data-action="previous" aria-label="Previous version">‹</button>
+      <span data-version>version —</span>
+      <button type="button" data-action="next" aria-label="Next version">›</button>
+      <button class="chat-toggle" type="button" data-action="chat" aria-expanded="false">chat</button>
+    </nav>
+    <section data-changeme-chat></section>
+  </main>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
