@@ -387,6 +387,29 @@ contract ChangemeHostileTest is Test {
         assertEq(game.versionCid(2), "");
     }
 
+    /// Reconciles RULES.md row "ENS saves select the latest successful round...including while a
+    /// newer build is pending": save() keeps targeting lastSuccessfulRound() while a later round sits
+    /// pending, never backfills with that pending round's eventual CID, and the already-attributed
+    /// historical round stays fixed.
+    function test_SaveTargetsLastSuccessfulRoundWhileNewerBuildPending() public {
+        _add(0, true, "");
+        _success(game.roundRequestId(1));
+        resolver.setContenthash(game.VERSION_NODE(), CID_A);
+        assertTrue(game.save());
+        assertEq(game.versionCid(1), B32_A);
+
+        _add(0, true, PROOF);
+        assertNotEq(game.roundRequestId(2), bytes32(0));
+        assertEq(game.currentRound(), 2);
+        assertEq(game.lastSuccessfulRound(), 1);
+
+        resolver.setContenthash(game.VERSION_NODE(), CID_B);
+        assertFalse(game.save());
+        assertEq(game.lastVersionRound(), 1);
+        assertEq(game.versionCid(1), B32_A);
+        assertEq(game.versionCid(2), "");
+    }
+
     function test_MetadataTracksOnlyLastBuiltRoundAndHistoricalCidIsImmutable() public {
         resolver.setContenthash(game.VERSION_NODE(), CID_A);
         assertFalse(game.save());
