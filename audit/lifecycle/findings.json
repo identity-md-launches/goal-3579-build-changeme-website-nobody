@@ -1,0 +1,162 @@
+{
+  "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+  "sourceHash": "8ec9625c58381b14f1e14e54560bb7c4b3c33000b91ed9f83bdb0d20bf2494bb",
+  "reviewer": "IMD swarm worker for target audit-lifecycle (batch changeme-recovery-e3), Claude Opus 5.5 run",
+  "independent": true,
+  "independence": "This run wrote none of src/ and none of the earlier test suites. It changed only audit/lifecycle/** and test/audit-lifecycle/**. All commits in the repository use the shared IdentityMD network identity, so independence from the authors is asserted by this run and cannot be proven from Git history.",
+  "scope": [
+    "src/Changeme.sol",
+    "src/proof/ResultProof.sol",
+    "src/body/OrderBody.sol (parent validation and encodeRetry)",
+    "src/version/VersionCids.sol (ordering call only)",
+    "test/mocks/MockIntake.sol (port of the verified Intake complete path, used as the callback reference)"
+  ],
+  "toolchain": "forge 1.9.0, vendored solc 0.8.28 (tools/solc), foundry.toml defaults (optimizer 200 runs, evm cancun). No build overrides.",
+  "checks": [
+    {
+      "command": "sh tools/forge-test.sh (at 4ebe7bd, before adding audit tests)",
+      "outcome": "pass: 237 passed, 0 failed, 0 skipped"
+    },
+    {
+      "command": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/*.t.sol'",
+      "outcome": "pass: 14 passed, 0 failed. Every LC reproduction passes and shows the current behaviour."
+    },
+    {
+      "command": "sh tools/forge-test.sh (with test/audit-lifecycle added)",
+      "outcome": "pass: 251 passed, 0 failed, 0 skipped"
+    },
+    {
+      "command": "forge test --offline --use tools/solc/solc-linux-amd64-v0.8.28 --match-path 'test/audit-lifecycle/*.t.sol' --match-test Check -vv",
+      "outcome": "Minimum Intake stipend that delivers a cold 128-byte success: 157,421 gas. Harness-inclusive cold onResult measurement: 184,887 gas. A full add and order with a 16,384-byte proof used 5,138,337 gas."
+    },
+    {
+      "command": "manual review of request identity, callback authentication, timeout and late-callback races, retry/skip recovery, proof parsing and override-parent storage",
+      "outcome": "Found 9 findings, LC-01 to LC-09. All are open. The rule coverage is in audit/lifecycle/REPORT.md."
+    },
+    {
+      "command": "validation of the real Intake result.json format and resultHash definition (WebFetch https://api.imd.fun/openapi.json)",
+      "outcome": "unavailable: the OpenAPI document does not describe result.json, resultHash or jobId. Recorded as open finding LC-10."
+    },
+    {
+      "command": "node tools/check-audit.mjs audit/lifecycle/findings.json",
+      "outcome": "exit 0 (structure only; this is not permission to deploy)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "LC-01",
+      "severity": "High",
+      "status": "open",
+      "title": "No recovery when the last successful result.json cannot be used as a proof",
+      "location": "src/Changeme.sol:92, src/Changeme.sol:206-212, src/Changeme.sol:112-133; src/proof/ResultProof.sol:11, :95, :139",
+      "impact": "After the first success, the only ordering path is the fifth add or a push. Both must carry a result.json that hashes to the stored resultHash and parses to exactly one consistent 36-byte UUID jobId of at most 16 KiB. If the real result.json nests a second jobId (such as its parent), stores the id under another key, exceeds 16 KiB, or cannot be retrieved, every order reverts. No request exists, so markTimedOut, retry (including retry with an explicit 36-byte job id) and skip all revert. The immutable, ownerless contract is locked permanently, and up to four contributions stay inside it. docs/PROOF.md:37 says the engine can fall back to retry with an explicit job id. That is not possible, because retry needs a failed round.",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC01_ConflictingNestedJobIdLocksContractForever",
+        "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC01_MissingJobIdLocksContractForever",
+        "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC01_OversizedResultLocksContractForever"
+      ],
+      "evidence": [
+        "test/audit-lifecycle/AuditLifecycle.t.sol test_LC01_*: after 365 days markTimedOut reverts TooEarly and retry and skip revert NotFailed. roundInfo(2) shows 4 messages, no request and 560 IMD held.",
+        "docs/PROOF.md:37 fallback claim contradicted by src/Changeme.sol:116"
+      ],
+      "recommendation": "Add a recovery path that needs no proof, for example letting a full-price retry with an explicit 36-byte job id order a round that is full or stuck. Or accept the first jobId and ignore nested ones, as the goal asks to find jobId anywhere. Validate this against real result.json samples (LC-10)."
+    },
+    {
+      "id": "LC-02",
+      "severity": "Low",
+      "status": "open",
+      "title": "A lost success callback can never be replayed; delivery depends on an Intake-owner-set stipend",
+      "location": "src/Changeme.sol:141-163; test/mocks/MockIntake.sol:121 (Intake complete runs once, the stipend comes from callbackGas)",
+      "impact": "A cold success with a 128-byte URI needs a stipend of about 157,400 gas in this harness. rules-callbacks measured 179,727 for 129 bytes with a different method, which is roughly 20,000 to 42,000 below 200,000. If the Intake owner lowers callbackGas, or a future fork reprices storage, Intake marks the request completed with delivered=false and the success cannot be delivered again. The round times out, and a paid build that succeeded is reported as failed. If this happens on every request, the contract can never record a success. The contract is immutable, so the margin cannot be adjusted.",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC02_SuccessLostBelowStipendMarginAndCannotBeReplayed",
+        "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_Check_MinimumDeliveringStipend"
+      ],
+      "evidence": "test/audit-lifecycle/AuditLifecycle.t.sol: with a 150,000 stipend the result is not delivered, a repeated complete reverts AlreadyCompleted, and markTimedOut then fails the round. The measured minimum is 157,421.",
+      "recommendation": "Record the gas margin as a deployment gate. Think about a path that accepts a proof of a succeeded but undelivered result (keccak of the result.json is not enough on its own because there is no stored hash), or store less on success, such as a hash of the uri."
+    },
+    {
+      "id": "LC-03",
+      "severity": "Low",
+      "status": "open",
+      "title": "A free skip, or a paid retry, can front-run a late success and discard a paid build",
+      "location": "src/Changeme.sol:123-133, src/Changeme.sol:112-121, src/Changeme.sol:147",
+      "impact": "Two days after a silent order, any address can call skip without holding IMD or a card. If the late success callback is in the mempool, skip can land first, the success is ignored, and the contributors lose the build they paid for. The goal allows this (\"a late one counts until a retry or skip\"), so the race follows the spec. It still needs to be accepted explicitly or narrowed, for example by limiting skip to card holders of the round.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC03_FreeSkipDiscardsPaidLateSuccess",
+      "evidence": "test/audit-lifecycle/AuditLifecycle.t.sol: after skip by STRANGER, Intake emits Completed(delivered=true) but lastSuccessfulRound stays 0 and the payee keeps the 500 IMD."
+    },
+    {
+      "id": "LC-04",
+      "severity": "Low",
+      "status": "open",
+      "title": "Request identity of success callbacks is only as strong as the Intake writer",
+      "location": "src/Changeme.sol:141-147; test/mocks/MockIntake.sol:113 (failure args are bound to requestId, success args are not)",
+      "impact": "Intake checks that failure-callback args begin with (requestId, status). For success it forwards whatever args the writer supplies. Completing a superseded request with args naming the live request makes the round succeed with the wrong resultHash and uri, and the live request's own completion is then ignored. Changeme cannot tell which request Intake actually completed. This is a trust assumption on the writer. It also means a wrong resultHash makes LC-01 permanent.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC04_SuccessArgsNotBoundToCompletedRequest",
+      "evidence": "test/audit-lifecycle/AuditLifecycle.t.sol: complete(first, 0, ..., args(live, wrongHash)) sets lastSuccessfulRound=1 with wrongHash, and the later complete(live) is ignored."
+    },
+    {
+      "id": "LC-05",
+      "severity": "Informational",
+      "status": "open",
+      "title": "Stale failure status, reason and failedAt remain on succeeded and retried rounds",
+      "location": "src/Changeme.sol:155-160, src/Changeme.sol:243-249, src/Changeme.sol:334-338",
+      "impact": "A late success after a timeout leaves failedAt set and roundFailure reporting status 2 for a succeeded round. After a retry, roundFailure keeps reporting the previous attempt's status and reason while the new attempt is pending. A website that reads these views can show the wrong build state.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC05_StaleFailureDataOnSucceededAndRetriedRounds",
+      "evidence": "test/audit-lifecycle/AuditLifecycle.t.sol: roundInfo(1).succeeded=true with failedAt=START+1 day and roundFailure(1).status=2. roundFailure(2) returns (1, \"refused\") while round 2 is pending."
+    },
+    {
+      "id": "LC-06",
+      "severity": "Informational",
+      "status": "open",
+      "title": "Before the first success a proof is checked against the current round's always-zero hash",
+      "location": "src/Changeme.sol:208-210",
+      "impact": "The branch lastSuccessfulRound()==0 ? r.resultHash is unreachable in any useful case. A proof sent before the first success always reverts ZeroResultHash instead of a clear \"no proof expected\" error. There is no security impact. It makes the code harder to reason about and gives the website a confusing error.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC06_PreSuccessProofAlwaysRevertsZeroResultHash",
+      "evidence": "test/audit-lifecycle/AuditLifecycle.t.sol: add(\"build a page\", true, proof) before any success reverts ResultProof.ZeroResultHash."
+    },
+    {
+      "id": "LC-07",
+      "severity": "Informational",
+      "status": "open",
+      "title": "add on a failed round reverts NotFailed",
+      "location": "src/Changeme.sol:86",
+      "impact": "The error name is the opposite of the actual state, which is a round that has failed and is waiting for retry or skip. Front ends that decode errors will show the wrong reason.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC07_AddOnFailedRoundRevertsNotFailed",
+      "evidence": "test/audit-lifecycle/AuditLifecycle.t.sol: add after a failure callback reverts Changeme.NotFailed."
+    },
+    {
+      "id": "LC-08",
+      "severity": "Informational",
+      "status": "open",
+      "title": "Override parent is unrestricted and, before the first success, publishes to made-by-chat",
+      "location": "src/Changeme.sol:112-121, src/Changeme.sol:250; src/body/OrderBody.sol:41-55",
+      "impact": "Any payer can retry a failed round with any well-formed job id, including another site's job. Before the first success this orders job.continue with ipfs \"made-by-chat\". The goal allows this, and the override is correctly never stored. The made-by-chat site and its cards can still be seeded from a stranger's unrelated job. docs/BODIES.md notes that the request checker may block a pre-success override whose parent already has a hosted site.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC08_ArbitraryOverrideParentBeforeFirstSuccessPublishesMadeByChat",
+      "evidence": "test/audit-lifecycle/AuditLifecycle.t.sol: the request body contains \"ipfs\":\"made-by-chat\",\"parentJobId\":\"<override>\" and originalParent(1) stays empty."
+    },
+    {
+      "id": "LC-09",
+      "severity": "Informational",
+      "status": "open",
+      "title": "messageAt slot is zero-based while events and cards are one-based",
+      "location": "src/Changeme.sol:340-343, src/Changeme.sol:87",
+      "impact": "messageAt(round, slot) for the slot from MessageAdded or the card returns the next message, or reverts for slot 5. This is an integration hazard for the website.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/AuditLifecycle.t.sol' --match-test test_LC09_MessageAtSlotIsZeroBased",
+      "evidence": "test/audit-lifecycle/AuditLifecycle.t.sol: messageAt(1,0) returns the slot-1 message and messageAt(1,1) reverts."
+    },
+    {
+      "id": "LC-10",
+      "severity": "Medium",
+      "status": "open",
+      "title": "Validation unavailable: real Intake result.json format and resultHash definition not confirmed",
+      "location": "src/proof/ResultProof.sol:33-42; docs/PROOF.md:30-38",
+      "impact": "The engine assumes that resultHash == keccak256(raw result.json bytes) and that the document holds a single jobId UUID within 16 KiB. docs/PROOF.md says these shapes were modelled on worker documents, not taken from Intake. This review also could not find an authoritative schema. If either assumption is wrong, LC-01 is triggered by the first success in production.",
+      "reproduction": "Not reproducible locally: it needs a real job.open result.json and its on-chain resultHash. Fetch one from a completed Intake request, check keccak256(bytes) == Completed.resultHash, and run ResultProof.extractJobId on it.",
+      "evidence": [
+        "docs/PROOF.md \"Format evidence and mismatches with the goal\"",
+        "https://api.imd.fun/openapi.json fetched 2026-12-02: no result.json or resultHash schema"
+      ]
+    }
+  ]
+}
