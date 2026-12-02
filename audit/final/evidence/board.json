@@ -1,0 +1,96 @@
+{
+  "url": "https://api.imd.fun/goals/ce2219b2-e3a6-4688-82ad-dc5aeb81a25a/board?batch=changeme-recovery-e3",
+  "trunkCommit": "e6a77cfa394f6e7eeb4152410ada4eaa8949d933",
+  "targets": [
+    {
+      "key": "toolchain",
+      "state": "landed",
+      "landedCommit": "d697db6fae52226146e48b1d523da857510935df"
+    },
+    {
+      "key": "intake",
+      "state": "landed",
+      "landedCommit": "dafbab1ef21c3b15f769ace0d5a85132d3dcbfee"
+    },
+    {
+      "key": "bodies",
+      "state": "landed",
+      "landedCommit": "e275b5aab5adbff7d41f2d19926eccdcb17c0d63"
+    },
+    {
+      "key": "proof",
+      "state": "landed",
+      "landedCommit": "2a0a990f5b8923e98d39b1d2ccde8ed7689f9d04"
+    },
+    {
+      "key": "versions",
+      "state": "landed",
+      "landedCommit": "6a0f8268f2c2536cc150feaf7ed6f53f78f8d1e9"
+    },
+    {
+      "key": "engine",
+      "state": "landed",
+      "landedCommit": "da404f7fbe606d554406722dfe9d6280eb014994"
+    },
+    {
+      "key": "rules-add",
+      "state": "landed",
+      "landedCommit": "75e805953ed89605f1aae3eeea4bfe7ffb76ba8b"
+    },
+    {
+      "key": "rules-callbacks",
+      "state": "landed",
+      "landedCommit": "9af7cf33a09d2909d37f3e6c2987d034eafb3ec3"
+    },
+    {
+      "key": "rules-recovery",
+      "state": "landed",
+      "landedCommit": "c92f5adba97095dd2098179a811c72bd85a563f4"
+    },
+    {
+      "key": "rules-hostile",
+      "state": "landed",
+      "landedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d"
+    },
+    {
+      "key": "audit-money",
+      "state": "landed",
+      "landedCommit": "ddcd1095ed40f38785756ab9e414681bc01af441"
+    },
+    {
+      "key": "audit-lifecycle",
+      "state": "landed",
+      "landedCommit": "0b949e920e4839854aaea23feb22b981c772af81"
+    },
+    {
+      "key": "audit-conformance",
+      "state": "landed",
+      "landedCommit": "131729c18447bdd42c6b2bf3ac3ba4a95611004c"
+    },
+    {
+      "key": "repair",
+      "state": "landed",
+      "landedCommit": "acb3989db327245c1bc938953294bde124358f2f"
+    },
+    {
+      "key": "audit-recheck",
+      "state": "landed",
+      "landedCommit": "b96cdc5cf7a1516d3a93eb0c299713408421b2c0"
+    },
+    {
+      "key": "followup",
+      "state": "landed",
+      "landedCommit": "e6a77cfa394f6e7eeb4152410ada4eaa8949d933"
+    },
+    {
+      "key": "audit-final",
+      "state": "working",
+      "landedCommit": null
+    },
+    {
+      "key": "handoff",
+      "state": "waiting",
+      "landedCommit": null
+    }
+  ]
+}

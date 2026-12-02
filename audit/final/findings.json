@@ -1,0 +1,366 @@
+{
+  "reviewedCommit": "e6a77cfa394f6e7eeb4152410ada4eaa8949d933",
+  "sourceHash": "811385172aa89f875df95590d22c2068ba36100bb17849f71b29957155f42730",
+  "reviewer": "Independent audit-final assistant review session, changeme-recovery-e3",
+  "independent": true,
+  "independence": "This session authored no implementation, repair, follow-up or earlier audit artifacts. It changed only audit/**, test/audit-final/** and the required result output. Independence is by task/session separation; personnel identity is not independently attested.",
+  "deploymentReady": false,
+  "goalBinding": "The original changeme contract and website goal remains binding. All severities and unverified requirements block readiness; no accepted-risk waivers. Audit completion is not release authorization.",
+  "checks": [
+    {
+      "command": "python3 audit/final/verify-source.py",
+      "outcome": "62 source blobs; expected sourceHash; zero checkout byte mismatches.",
+      "exitCode": 0
+    },
+    {
+      "command": "sh tools/forge-test.sh",
+      "outcome": "Baseline 271 passed; final 275 passed, 0 failed, 0 skipped across 18 suites. evidence/full-suite.txt and full-suite-final.txt.",
+      "exitCode": 0
+    },
+    {
+      "command": "sh tools/forge-test.sh --match-path 'test/audit-final/*.t.sol'",
+      "outcome": "4 passed: compact binding control, whitespace parent-selection bypass (fuzz), oversized/spaced proof lock, unavailable-bytes lock. Passing reproductions establish OPEN defects.",
+      "exitCode": 0
+    },
+    {
+      "command": "sh tools/forge-test.sh --match-path 'test/rules-callbacks/*.t.sol'",
+      "outcome": "21 passed, 0 failed, 0 skipped; evidence/callback-tests.txt.",
+      "exitCode": 0
+    },
+    {
+      "command": "sh tools/forge-test.sh --match-path 'test/version/*.t.sol'",
+      "outcome": "44 passed, 0 failed, 0 skipped; evidence/ens-tests.txt.",
+      "exitCode": 0
+    },
+    {
+      "command": "sh tools/forge-test.sh --match-path 'test/body/*.t.sol'",
+      "outcome": "16 passed, 0 failed, 0 skipped; evidence/body-tests.txt.",
+      "exitCode": 0
+    },
+    {
+      "command": "forge test --offline --use tools/solc/solc-linux-amd64-v0.8.28 --match-path test/audit-lifecycle/AuditLifecycle.t.sol --match-test Check -vv",
+      "outcome": "3 passed. Minimum delivering stipend 135156; cold result including Intake complete 187623; maximum normal proof order 4151911 gas. evidence/gas.txt.",
+      "exitCode": 0
+    },
+    {
+      "command": "forge build --offline --use tools/solc/solc-linux-amd64-v0.8.28 --sizes src/Changeme.sol",
+      "outcome": "Runtime 24535 bytes (41 margin); initcode 25011. Compiler lint warnings, no build failure. evidence/size.txt.",
+      "exitCode": 0
+    },
+    {
+      "command": "python3 audit/final/check-bodies.py",
+      "outcome": "6 HTTP 200 responses. 5 zero-blocker results; hosted pre-success retry has invalid_input. Exit 0 asserts the observed matrix, NOT full body acceptance. evidence/body-checks.json.",
+      "exitCode": 0
+    },
+    {
+      "command": "cast block-number --rpc-url https://ethereum-rpc.publicnode.com",
+      "outcome": "26539793 selected for snapshot.",
+      "exitCode": 0
+    },
+    {
+      "command": "cast call --block 26539793 --rpc-url https://ethereum-rpc.publicnode.com 0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e 'resolver(bytes32)(address)' 0xc6b13660620ed6a877c2494c7be2cdfdd507666f344d3c004656e51cb7fe5fc8",
+      "outcome": "Zero resolver. evidence/ens-resolver.txt.",
+      "exitCode": 0
+    },
+    {
+      "command": "cast call --block 26539793 --rpc-url https://ethereum-rpc.publicnode.com 0xa43e6f75ee006411f79ac1c84120606c2330de82 'callbackGas()(uint64)'",
+      "outcome": "200000. evidence/intake-stipend.txt.",
+      "exitCode": 0
+    },
+    {
+      "command": "python3 audit/final/check-sites.py",
+      "outcome": "404 No such site, 404 No such site, 200 fivewords. evidence/site-probes.json. No browser test or live contract authorization claimed.",
+      "exitCode": 0
+    },
+    {
+      "command": "forge fmt --check test/audit-final/AuditFinal.t.sol",
+      "outcome": "Pass.",
+      "exitCode": 0
+    },
+    {
+      "command": "git diff --check",
+      "outcome": "Pass.",
+      "exitCode": 0
+    },
+    {
+      "command": "node tools/check-audit.mjs audit/final/findings.json",
+      "outcome": "Pass; validates structure only, including open findings.",
+      "exitCode": 0
+    },
+    {
+      "command": "git diff 4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d HEAD -- src/Changeme.sol src/proof/ResultProof.sol src/version/VersionCids.sol src/version/CidCodec.sol src/cards/ChangemeCards.sol src/body/OrderBody.sol",
+      "outcome": "Historical objects unavailable to comparison; reviewed final source directly, historical reports and current tests instead.",
+      "exitCode": 128
+    }
+  ],
+  "findings": [
+    {
+      "id": "LC-01",
+      "severity": "High",
+      "title": "Unusable or unavailable proof still permanently locks unordered rounds",
+      "location": "src/Changeme.sol:99,137-171,179-201; src/proof/ResultProof.sol:11,36",
+      "status": "open",
+      "impact": "Follow-up hash binding reintroduces unavailable-raw-bytes lock. Available oversized JSON with a spaced jobId also cannot order or recover. No request exists, so timeout/retry/skip cannot release the round or contributions.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-final/*.t.sol' --match-test 'test_LC01_'",
+      "evidence": [
+        "Both final LC01 tests pass; one contribution remains held after 365 days with no request.",
+        "Existing compact conflicting/missing-key/oversized LC01 fixtures still recover; these do not cover the demonstrated cases.",
+        "Followup report acknowledges the unavailable-bytes regression; previous recheck closure is superseded."
+      ],
+      "recommendation": "Fix oversized/whitespace recovery while retaining hash binding; resolve raw-result availability and a conforming liveness design without restoring arbitrary parent substitution. Independently retest.",
+      "originalReview": "audit/lifecycle/findings.json",
+      "blocksReadiness": true
+    },
+    {
+      "id": "LC-02",
+      "severity": "Low",
+      "title": "Intake stipend and one-shot delivery remain an external liveness dependency",
+      "location": "src/Changeme.sol:208-235; test/mocks/MockIntake.sol:complete",
+      "status": "open",
+      "impact": "At a reduced externally controlled stipend, Intake can complete without delivering. Successful paid builds are then lost to the timeout path and cannot be replayed.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/*.t.sol' --match-test 'test_LC02_|test_Check_'",
+      "evidence": [
+        "Required 200000 stipend and embedded runtime 150000 test pass; 100000 test loses callback and times out.",
+        "Cold result including completion 187623; minimum stipend search 135156. Live configured stipend 200000 at block 26539793."
+      ],
+      "recommendation": "Resolve replay/delivery guarantees or conforming recovery with evidence; no accepted-risk waiver.",
+      "originalReview": "audit/lifecycle/findings.json",
+      "blocksReadiness": true
+    },
+    {
+      "id": "LC-03",
+      "severity": "Low",
+      "title": "Eligible retry or skip supersedes a late callback",
+      "location": "src/Changeme.sol:179-201,215",
+      "status": "resolved",
+      "impact": "A late successful build can lose a race against retry or skip; this is the explicit requested settlement rule.",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/*.t.sol' --match-test 'test_LC03_'",
+        "sh tools/forge-test.sh --match-path 'test/rules-callbacks/*.t.sol' --match-test 'test_Late'"
+      ],
+      "evidence": [
+        "Goal expressly says a late callback counts until retry or skip.",
+        "Eligible skip before success is final; success before replacement counts; both tested transaction orders pass."
+      ],
+      "recommendation": "No code change required: closed as demonstrated explicit rule conformance, not risk acceptance.",
+      "originalReview": "audit/lifecycle/findings.json",
+      "blocksReadiness": false
+    },
+    {
+      "id": "LC-04",
+      "severity": "Low",
+      "title": "Completion flag does not authenticate success payload against the completing request",
+      "location": "src/Changeme.sol:215-220",
+      "status": "open",
+      "impact": "Uncompleted live request attacks are refused, but after an undelivered completion a writer can complete a superseded request with success arguments naming that live request and overwrite its result identity.",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/*.t.sol' --match-test 'test_LC04_'",
+        "sh tools/forge-test.sh --match-path 'test/audit-recheck/*.t.sol' --match-test 'test_RC_LC04'"
+      ],
+      "evidence": [
+        "Premature completion fix passes.",
+        "test_RC_LC04ResidualAfterUndeliveredLiveCompletion still records the wrong hash."
+      ],
+      "recommendation": "Require verifiable request-to-result binding or an evidenced conforming integration resolution; do not waive the trust residual.",
+      "originalReview": "audit/lifecycle/findings.json",
+      "blocksReadiness": true
+    },
+    {
+      "id": "LC-05",
+      "severity": "Informational",
+      "title": "Failure state cleared on success and retry",
+      "location": "src/Changeme.sol:227-232,315-320",
+      "status": "resolved",
+      "impact": "The stale failure-display defect has been repaired.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/*.t.sol' --match-test 'test_LC05_'",
+      "evidence": [
+        "test_LC05_SuccessAndRetryClearFailureData passes.",
+        "Callback suite also verifies zero-hash URI cleared on retry."
+      ],
+      "recommendation": "Retain regression coverage.",
+      "originalReview": "audit/lifecycle/findings.json",
+      "blocksReadiness": false
+    },
+    {
+      "id": "LC-06",
+      "severity": "Informational",
+      "title": "Pre-success proof now has an explicit rejection",
+      "location": "src/Changeme.sol:100",
+      "status": "resolved",
+      "impact": "Unexpected pre-success proof no longer reaches a misleading zero-result-hash branch.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/*.t.sol' --match-test 'test_LC06_'",
+      "evidence": [
+        "test_LC06_ProofBeforeFirstSuccessIsUnexpected passes."
+      ],
+      "recommendation": "Retain regression coverage.",
+      "originalReview": "audit/lifecycle/findings.json",
+      "blocksReadiness": false
+    },
+    {
+      "id": "LC-07",
+      "severity": "Informational",
+      "title": "Failed add reports RoundFailed",
+      "location": "src/Changeme.sol:92",
+      "status": "resolved",
+      "impact": "The prior inverted NotFailed error has been corrected.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/*.t.sol' --match-test 'test_LC07_'",
+      "evidence": [
+        "test_LC07_AddOnFailedRoundReportsFailure and zero-result-hash callback tests pass."
+      ],
+      "recommendation": "Retain regression coverage.",
+      "originalReview": "audit/lifecycle/findings.json",
+      "blocksReadiness": false
+    },
+    {
+      "id": "LC-08",
+      "severity": "Informational",
+      "title": "Specified pre-success retry body can be rejected by live service",
+      "location": "src/Changeme.sol:179-187; src/body/OrderBody.sol:41-55",
+      "status": "open",
+      "impact": "The code correctly preserves a temporary override and named pre-success IPFS, but a hosted parent is rejected by /requests/check because that project requires ipfs:true. Universal retry compatibility is not demonstrated.",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/*.t.sol' --match-test 'test_LC08_'",
+        "python3 audit/final/check-bodies.py"
+      ],
+      "evidence": [
+        "Override-not-stored tests pass.",
+        "explicit-before-success-hosted-parent.input.json returns HTTP 200 with invalid_input requiring ipfs:true.",
+        "Previous accepted-as-specified disposition does not waive this compatibility gap."
+      ],
+      "recommendation": "Resolve service compatibility with the binding pre-success IPFS requirement; establish authorized compatible parents and paid continuation behavior.",
+      "originalReview": "audit/lifecycle/findings.json",
+      "blocksReadiness": true
+    },
+    {
+      "id": "LC-09",
+      "severity": "Informational",
+      "title": "Public message slots now match cards and events",
+      "location": "src/Changeme.sol:442-446",
+      "status": "resolved",
+      "impact": "One-based slot mismatch is repaired.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/*.t.sol' --match-test 'test_LC09_'",
+      "evidence": [
+        "test_LC09_MessageSlotsMatchCardsAndEvents passes, including invalid boundaries.",
+        "Paid-add suite also passes card/message field assertions."
+      ],
+      "recommendation": "Retain regression coverage.",
+      "originalReview": "audit/lifecycle/findings.json",
+      "blocksReadiness": false
+    },
+    {
+      "id": "LC-10",
+      "severity": "Medium",
+      "title": "Real build-website proof and continuation remain unverified",
+      "location": "src/proof/ResultProof.sol:33-42; docs/PROOF.md; website integration",
+      "status": "open",
+      "impact": "A create-image job.open sample does not establish the real build-website result shape, website proof retrieval, or contract-owned paid continuation. A mismatch can trigger LC-01.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/proof/*.t.sol' --match-test 'test_MainnetJobOpenResultMatchesIntakeReceipt'",
+      "evidence": [
+        "Pinned create-image raw bytes and keccak regression passes as part of 19 proof tests.",
+        "No build-website receipt or actual contract-owned continuation is supplied by the integrated deliverable.",
+        "Checker acceptance is not paid execution evidence."
+      ],
+      "recommendation": "Provide matching build-website raw result bytes/Completed hash and verified authorized continuation/proof-fetch flow before release.",
+      "originalReview": "audit/lifecycle/findings.json",
+      "blocksReadiness": true
+    },
+    {
+      "id": "CONFORMANCE-001",
+      "severity": "Medium",
+      "title": "No live ENS contenthash or validated per-round publication",
+      "location": "src/version/VersionCids.sol:46,121-132; made-by-chat.identitymd.eth",
+      "status": "open",
+      "impact": "Live version CIDs/screenshots cannot be established. Current ENS records cannot alone authenticate which round published them; delayed/missed save attribution remains an integration gate.",
+      "reproduction": "cast call --block 26539793 --rpc-url https://ethereum-rpc.publicnode.com 0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e 'resolver(bytes32)(address)' 0xc6b13660620ed6a877c2494c7be2cdfdd507666f344d3c004656e51cb7fe5fc8",
+      "evidence": [
+        "Mainnet block 26539793 resolver is zero.",
+        "44 CID/version tests and missing-ENS-to-published-CID mock regression pass.",
+        "made-by-chat.imd.site returns 404; no live screenshot or historical CID validation."
+      ],
+      "recommendation": "Publish the required ENS record and verify actual per-round CID/cards with ordering/save and delayed publication scenarios.",
+      "originalReview": "audit/conformance/findings.json",
+      "blocksReadiness": true
+    },
+    {
+      "id": "REPAIR-SIZE",
+      "severity": "High",
+      "title": "Runtime deployment size repaired within EIP-170",
+      "location": "src/Changeme.sol compiled runtime",
+      "status": "resolved",
+      "impact": "Current runtime fits, with only 41 bytes of margin. Any subsequent source repair can regress deployability.",
+      "reproduction": "forge build --offline --use tools/solc/solc-linux-amd64-v0.8.28 --sizes src/Changeme.sol",
+      "evidence": [
+        "Runtime 24535, initcode 25011; conformance size guard passes.",
+        "SourceHash is 811385172aa89f875df95590d22c2068ba36100bb17849f71b29957155f42730."
+      ],
+      "recommendation": "Retest sizes on every repair/new sourceHash.",
+      "originalReview": "audit/repairs/REPORT.md",
+      "blocksReadiness": false
+    },
+    {
+      "id": "RC-01",
+      "severity": "Medium",
+      "title": "Whitespace bypasses recovery jobId selection and persists a different parent",
+      "location": "src/Changeme.sol:155-164,320-321",
+      "status": "open",
+      "impact": "A contributor with authentic usable raw proof can select parentJobId instead of jobId when the true jobId uses JSON whitespace. That value becomes originalParent for subsequent empty retries, redirecting build lineage subject to service authorization.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-final/*.t.sol' --match-test 'testFuzz_RC01_|test_RC01_'",
+      "evidence": [
+        "Normal verifyAndExtract returns JOB for a proof with spaced jobId and compact parentJobId.",
+        "Fuzzed recovery accepts OTHER for space/tab/LF/CR and retains it after failure/empty retry.",
+        "Compact jobId control rejects OTHER and accepts JOB. The raw hash binding itself works."
+      ],
+      "recommendation": "Use semantic member selection consistent with the normal proof parser. A usable proof must not yield a different parent in recovery; retest whitespace, nesting, conflicts and escaping.",
+      "originalReview": "audit/recheck/findings.json",
+      "blocksReadiness": true
+    },
+    {
+      "id": "FINAL-SITE-01",
+      "severity": "High",
+      "title": "Required static website and browser/wallet conformance unavailable",
+      "location": "changeme.imd.site; made-by-chat.imd.site; reviewed repository tree",
+      "status": "open",
+      "impact": "No static site source or browser/wallet test suite is included. Required frame restrictions, navigation, styling, version bar/chat, exact allowance and proof attachment, lock/retry/skip UI are not delivered or verifiable.",
+      "reproduction": [
+        "python3 audit/final/check-sites.py",
+        "git ls-tree -r --name-only HEAD -- src test docs audit tools"
+      ],
+      "evidence": [
+        "Both GETs return 404 No such site. Reference fivewords.imd.site returns 200. evidence/site-probes.json.",
+        "Tracked application consists of Solidity/contracts/tests/docs/tools; no frontend implementation identified."
+      ],
+      "recommendation": "Deliver and independently review the static site; test iframe origin/navigation/pop-up restrictions, history/cards and all wallet/payment/proof/recovery UI flows end to end.",
+      "originalReview": null,
+      "blocksReadiness": true
+    }
+  ],
+  "unresolved": [
+    "LC-01",
+    "LC-02",
+    "LC-04",
+    "LC-08",
+    "LC-10",
+    "CONFORMANCE-001",
+    "RC-01",
+    "FINAL-SITE-01"
+  ],
+  "unverifiedRequirements": [
+    "Published static frontend, #BFE3FF styling and fivewords look, bar/history/chat and sender rendering",
+    "Iframe scripts/origin restriction, no pop-ups, top navigation only on user click",
+    "Wallet exact approvals, pricing display, raw-proof retrieval/attachment, build lock, retry parent and timed skip UI",
+    "Actual build-website raw result/hash and contract-owned paid continuation authorization",
+    "Initial made-by-chat publication, ENS contenthash, correct round CIDs/cards and 1024px screenshot fidelity",
+    "Hosted-parent pre-success retry compatibility",
+    "Reliable external callback stipend/delivery and writer request/result binding"
+  ],
+  "files": [
+    "audit/final/REPORT.md",
+    "audit/final/findings.json",
+    "audit/final/verify-source.py",
+    "audit/final/check-bodies.py",
+    "audit/final/check-sites.py",
+    "audit/final/evidence/*",
+    "audit/LEDGER.md",
+    "test/audit-final/AuditFinal.t.sol"
+  ]
+}

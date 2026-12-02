@@ -22,3 +22,35 @@ Recheck revision `acb3989db327245c1bc938953294bde124358f2f`, sourceHash `bb14ea3
 | RC-01 | Medium | src/Changeme.sol:111,133-141,289-291 | New in [recheck](recheck/findings.json) | — | `test_RC01_RecoveryOverridesUsableProofAndIsStored` passes, reproducing the issue | **Open**: needs requester decision |
 
 Deployment stays blocked while any row is Open.
+
+## Final independent review — superseding dispositions
+
+Reviewed revision `e6a77cfa394f6e7eeb4152410ada4eaa8949d933`; sourceHash
+`811385172aa89f875df95590d22c2068ba36100bb17849f71b29957155f42730`.
+The table above is the historical recheck record, not the latest release disposition.
+Original reports/findings are preserved without edits. The final review and its new
+reproductions are [REPORT](final/REPORT.md), [findings](final/findings.json), and
+[AuditFinal.t.sol](../test/audit-final/AuditFinal.t.sol).
+
+| ID | Final disposition | Independently rerun evidence / remaining work |
+| --- | --- | --- |
+| Money review | No original finding | Exact-integrated-source full suite: 275 passes, including payment conservation, prices, approvals and rollback. |
+| LC-01 | **OPEN, High; reopened** | Compact recovery fixtures pass, but hash-bound recovery restores the unavailable-bytes lock. New oversized/spaced-jobId test cannot order/recover/retry/skip after a year. Resolve liveness without losing proof binding. |
+| LC-02 | **OPEN, Low residual** | Cold callback/embedded runtime tests pass at required stipend; low-stipend loss remains unreplayable. Gas optimization is confirmed, not a waiver of external delivery control. |
+| LC-03 | **RESOLVED by explicit rule conformance** | Goal explicitly limits late callbacks to before retry/skip. Both event orderings retested. This is not accepted-risk closure and adds no access restriction. |
+| LC-04 | **OPEN, Low residual** | Uncompleted-live-request check passes; already-completed/undelivered live-request misbinding still reproduced by audit-recheck test. |
+| LC-05 | **RESOLVED** | Success/retry failure-field and retry URI cleanup regressions pass. |
+| LC-06 | **RESOLVED** | Pre-success proof reports UnexpectedProof; regression passes. |
+| LC-07 | **RESOLVED** | Failed add reports RoundFailed; regression passes. |
+| LC-08 | **OPEN, Informational external compatibility** | Temporary override and pre-success named IPFS conform in code, but live hosted-parent body is rejected with invalid_input. Earlier accepted-as-specified wording is not a release waiver. |
+| LC-09 | **RESOLVED** | One-based slots, invalid boundaries and card/event/message alignment pass. |
+| LC-10 | **OPEN, Medium** | Existing create-image job.open receipt passes; real build-website proof retrieval and contract-owned paid continuation remain unverified. |
+| CONFORMANCE-001 | **OPEN, Medium external** | Exact ENS resolver is still zero at mainnet block 26,539,793. No live CID/cards/publication-timing evidence. Mock ENS/bounds/save tests pass. |
+| REPAIR-SIZE | **RESOLVED for this sourceHash** | Runtime 24,535 bytes, 41-byte EIP-170 margin; initcode 25,011. New repairs require a new size check. |
+| RC-01 | **OPEN, Medium; follow-up incomplete** | Authentic usable proof with whitespace after jobId's colon lets recovery pick parentJobId instead. Fuzz reproduction passes for space/tab/LF/CR; selected parent persists on empty retry. Compact positive/negative control passes. |
+| FINAL-SITE-01 | **OPEN, High; new** | No frontend implementation/browser suite in reviewed tree. changeme.imd.site and made-by-chat.imd.site return 404. All site/wallet/frame UX requirements remain unverified. |
+
+**Readiness: BLOCKED.** Eight open IDs: LC-01, LC-02, LC-04, LC-08, LC-10,
+CONFORMANCE-001, RC-01, FINAL-SITE-01. All severities and unverified requirements
+block readiness. No accepted-risk waivers. Completing the audit target or passing
+the report schema checker does not authorize deployment. Keep the original goal binding.

@@ -1,0 +1,29 @@
+[
+  {
+    "url": "https://changeme.imd.site",
+    "finalUrl": "https://changeme.imd.site",
+    "httpStatus": 404,
+    "bytes": 332,
+    "sha256": "4d3c491481e1790e107ecdf9a00780bd121f56cc41b5324cafad694703752d29",
+    "title": "No such site",
+    "iframeCount": 0
+  },
+  {
+    "url": "https://made-by-chat.imd.site",
+    "finalUrl": "https://made-by-chat.imd.site",
+    "httpStatus": 404,
+    "bytes": 336,
+    "sha256": "76c6c8e3b6e6e11b4ae9041aa325508b8cd0a27f7ddbb74858d8fcb887f08e43",
+    "title": "No such site",
+    "iframeCount": 0
+  },
+  {
+    "url": "https://fivewords.imd.site",
+    "finalUrl": "https://fivewords.imd.site",
+    "httpStatus": 200,
+    "bytes": 1191,
+    "sha256": "6d6956fc715d1d4c5dfc76416c89bfaffc96ef210e885314adddc03bc4136091",
+    "title": "fivewords",
+    "iframeCount": 0
+  }
+]

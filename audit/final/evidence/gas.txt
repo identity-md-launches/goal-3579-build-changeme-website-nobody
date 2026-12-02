@@ -1,0 +1,17 @@
+Compiling 1 files with Solc 0.8.28
+Compiler run successful!
+
+Ran 3 tests for test/audit-lifecycle/AuditLifecycle.t.sol:AuditLifecycleTest
+[PASS] test_Check_ColdResultCallbackGas() (gas: 900474)
+Logs:
+  cold onResult(128-byte uri) gas incl. Intake complete: 187623
+
+[PASS] test_Check_MaxProofOrderGas() (gas: 7256960)
+Logs:
+  add+order with 16384-byte proof, gas: 4151911
+
+[PASS] test_Check_MinimumDeliveringStipend() (gas: 2971628)
+Logs:
+  minimum delivering stipend (cold, 128-byte uri): 135156
+
+
