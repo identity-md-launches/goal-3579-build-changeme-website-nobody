@@ -1,0 +1,28 @@
+{
+  "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+  "sourceHash": "4dd7593e6ab34589c7ee20cf8ee0cefa7638b66928d11d48cf88dd5c7f34ee80",
+  "reviewer": "IdentityMD independent conformance review (Codex)",
+  "independent": true,
+  "checks": [
+    {"command": "sh tools/forge-test.sh --match-path 'test/{body,proof,version,engine,rules-add,rules-callbacks,rules-recovery,rules-hostile}/*.t.sol'", "outcome": "141 passed, 0 failed, 0 skipped; exact bodies, proof parsing, callbacks, recovery, ENS codec/history, hostile services, ERC-721 metadata and privilege surface covered."},
+    {"command": "sh tools/forge-test.sh --match-path test/audit-conformance/ConformanceAudit.t.sol", "outcome": "1 passed, 0 failed; absent ENS resolver/contenthash yields no CID and no version history entry."},
+    {"command": "node tools/check-audit.mjs audit/conformance/findings.json", "outcome": "Audit evidence structure valid."},
+    {"command": "sha256sum src/Changeme.sol src/body/OrderBody.sol src/cards/ChangemeCards.sol src/proof/ResultProof.sol src/version/VersionCids.sol | sha256sum", "outcome": "Digest recorded in sourceHash; reviewed revision is the full Git commit above."},
+    {"command": "git show --stat --oneline 4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d", "outcome": "Reviewed integrated production revision and its landed rule-test/docs changes; no production source was modified by this audit."}
+  ],
+  "findings": [
+    {
+      "id": "CONFORMANCE-001",
+      "severity": "medium",
+      "location": "src/version/VersionCids.sol:42-136; external ENS state for made-by-chat.identitymd.eth",
+      "impact": "The required version-CID history and post-build IPFS card metadata cannot be independently validated or populated while made-by-chat.identitymd.eth has no resolver/contenthash. A successful build can therefore leave cards on their onchain SVG path and the required version provenance absent. This is an external readiness/conformance finding, not an observed code-reentrancy or accounting defect.",
+      "status": "open",
+      "reproduction": "test/audit-conformance/ConformanceAudit.t.sol:test_EnsRecordUnavailableLeavesVersionCidUnvalidated; sh tools/forge-test.sh --match-path test/audit-conformance/ConformanceAudit.t.sol",
+      "evidence": [
+        "docs/VERSIONS.md:29-36 records that made-by-chat.identitymd.eth has no registry owner/resolver/contenthash and explicitly marks publication as unresolved.",
+        "The reproduction passes with an absent ENS registry code path: resolveVersionCid() returns empty, versionCid(1) is empty, and lastVersionRound remains zero.",
+        "The implementation intentionally fails closed in VersionCids._readVersionCid/_saveVersionCid, so this cannot be repaired solely by the audit; the ENS record and a live validation receipt are still required."
+      ]
+    }
+  ]
+}
