@@ -1,0 +1,88 @@
+{
+  "reviewedCommit": "183f60ba8cee511c5163ad058d1a141c2dfce78a",
+  "sourceHash": "811385172aa89f875df95590d22c2068ba36100bb17849f71b29957155f42730",
+  "reviewer": "Independent LC-10 public evidence investigation, changeme-remediation-e4 website-evidence target",
+  "independent": true,
+  "independence": "This evidence investigation authored no contract source or prior proof implementation. It changed only audit/e4/website-evidence/**. Independence is task/session separation, not independently attested personnel identity.",
+  "checks": [
+    {
+      "command": "GET https://api.imd.fun/jobs/83037b2a-00ec-4f10-9019-d80d9ac76f6d",
+      "outcome": "HTTP 200; public completed job metadata identifies template skill:build-website. Fixture: audit/e4/website-evidence/fixtures/job-metadata.json."
+    },
+    {
+      "command": "GET https://api.imd.fun/intake/1/0x678aae24e3b4287226a15663f0583b110c33f4b7a4325f23a9bc190b1275dec5",
+      "outcome": "HTTP 200; Ethereum mainnet Intake request and completion correlate to job 83037b2a-00ec-4f10-9019-d80d9ac76f6d. Raw resultHash is 0xf8f7052c673c8f73842a601ac4f97252c2b1f9e2afe0b11e1b7779aae1f664e4."
+    },
+    {
+      "command": "cast logs --rpc-url https://ethereum.public.blockpi.network/v1/rpc/public --from-block 26217312 --to-block 26217312 --address 0xa43e6f75ee006411f79ac1c84120606c2330de82 'Requested(bytes32,address,bytes32,bytes,address,bytes4,address,uint256)' --json",
+      "outcome": "Exit 0; block 26217312 Requested event decodes to job.open@job-1 and body skill build-website, objective Build a one-page website: Adam the goat. Fixture: requested-log.json."
+    },
+    {
+      "command": "cast logs --rpc-url https://ethereum.public.blockpi.network/v1/rpc/public --from-block 26217478 --to-block 26217478 --address 0xa43e6f75ee006411f79ac1c84120606c2330de82 'Completed(bytes32,uint8,bytes32,string,bool)' --json",
+      "outcome": "Exit 0; block 26217478 Completed event has matching request ID, status 0, delivered true, exact resultHash and IPFS URI. Fixture: completed-log.json."
+    },
+    {
+      "command": "curl -fsSL 'https://imd-ipfs.xyz/ipfs/bafybeidl3kw6benbdlcuivwgkfxblvqq2qk25xxocfet7elunazcsclypa/result.json' -o audit/e4/website-evidence/fixtures/83037b2a-result.json; wc -c audit/e4/website-evidence/fixtures/83037b2a-result.json",
+      "outcome": "HTTP 200; 754 bytes; raw result preserved."
+    },
+    {
+      "command": "cast keccak -- < audit/e4/website-evidence/fixtures/83037b2a-result.json",
+      "outcome": "Exit 0; 0xf8f7052c673c8f73842a601ac4f97252c2b1f9e2afe0b11e1b7779aae1f664e4, exact match to the mainnet Completed.resultHash."
+    },
+    {
+      "command": "node JSON.parse, UTF-8 round trip, byte length and jobId UUID scan on fixtures/83037b2a-result.json",
+      "outcome": "Exit 0; valid UTF-8 JSON, 754 bytes, exactly one 36-byte jobId equal to the completed job."
+    },
+    {
+      "command": "cast keccak -- < audit/e4/website-evidence/fixtures/job-result-api.json",
+      "outcome": "Exit 0; alternate API result route hashes to 0x5c70678adaaadd0381a4d7b62b7ced014834d31c1c0c4c95354b4ade242b7299, which does not match the Completed hash and must not be used as this proof."
+    },
+    {
+      "command": "POST https://api.imd.fun/requests/check with fixtures/continuation-check.input.json",
+      "outcome": "HTTP 200, blockers empty; response reports sample project's owner as 0xae7e3107d621d4574cdd74950fc090cea6d2655c. This is public body validation, not authenticated payment or executed continuation."
+    },
+    {
+      "command": "GET https://imd.fun/docs/api/#continuing-a-project",
+      "outcome": "Public service documentation states that only the wallet that paid for the project (paidBy) may pay for job.continue and the parent must be project.head; a different payer is refused payer_not_owner. A contract-specific paid execution remains unavailable because Changeme is not deployed."
+    },
+    {
+      "command": "node tools/check-audit.mjs audit/e4/website-evidence/findings.json",
+      "outcome": "Run after writing this report; structure validation only, does not certify deployment readiness."
+    }
+  ],
+  "findings": [
+    {
+      "id": "LC-10",
+      "severity": "Medium",
+      "title": "Contract-owned paid continuation and website proof attachment remain unexecuted",
+      "location": "docs/PROOF.md; docs/BODIES.md; future changeme.imd.site proof integration",
+      "impact": "The verified build-website result confirms exact raw JSON hash, size, jobId and canonical IPFS retrieval, but its project was paid for by an EOA. IMD's documented continuation rule binds payment to the original project payer and current project head. The public checker only validates the submitted candidate body; it does not exercise the eventual Changeme contract as payer. Without a paid continuation executed from the deployed contract, its continuation authorization and website retrieval/attachment flow remain unproven.",
+      "status": "open (Medium): real build-website proof format validated; requires a project opened by Changeme and a paid job.continue from Changeme, with the website fetching and attaching the exact raw proof bytes",
+      "reproduction": "After deployment, open a build-website project through Intake with Changeme as caller; preserve its raw result.json and Completed event. Fetch that exact URI from the deployed client, verify keccak256 against stored resultHash, then have Changeme order job.continue with its project.head jobId and retain the paid request/completion records. The public /requests/check response alone does not reproduce authorization.",
+      "evidence": [
+        "audit/e4/website-evidence/REPORT.md documents the Request and Completed mainnet events for a real job.open body selecting build-website.",
+        "fixtures/83037b2a-result.json is 754 bytes; its Keccak-256 matches Completed.resultHash 0xf8f7052c673c8f73842a601ac4f97252c2b1f9e2afe0b11e1b7779aae1f664e4 and contains exactly the completed jobId.",
+        "Public IMD API documentation says job.continue is payable only by the project's paidBy wallet and requires project.head; the checker response reports the EOA owner and no blockers but does not authorize or execute payment from Changeme.",
+        "No deployed Changeme address, contract-owned project, paid continuation, or website proof-attachment execution exists in this evidence set."
+      ]
+    }
+  ],
+  "unresolved": [
+    "Changeme contract deployment and its payer identity on a job.open Intake request",
+    "Paid job.continue from that exact contract address using the actual project.head",
+    "Deployed website fetching the canonical raw result.json URI and attaching byte-identical proof after verifying the stored hash",
+    "Parent-head behavior after a blocked continuation"
+  ],
+  "files": [
+    "audit/e4/website-evidence/REPORT.md",
+    "audit/e4/website-evidence/findings.json",
+    "audit/e4/website-evidence/fixtures/83037b2a-result.json",
+    "audit/e4/website-evidence/fixtures/requested-log.json",
+    "audit/e4/website-evidence/fixtures/completed-log.json",
+    "audit/e4/website-evidence/fixtures/intake-request.json",
+    "audit/e4/website-evidence/fixtures/job-metadata.json",
+    "audit/e4/website-evidence/fixtures/job-result-api.json",
+    "audit/e4/website-evidence/fixtures/continuation-check.input.json",
+    "audit/e4/website-evidence/fixtures/continuation-check.response.json"
+  ]
+}
