@@ -1,0 +1,221 @@
+{
+  "browser": "Chromium 131.0.6778.33",
+  "origin": "https://127.0.0.1:<ephemeral>/site/ (local static copy of dist/ via web-checks/integration/fixture.mjs)",
+  "results": {
+    "A-no-deployment": {
+      "outcome": "observed",
+      "version": "no version yet",
+      "iframes": 0,
+      "readOnly": 1,
+      "connectDisabled": true,
+      "walletCalls": [],
+      "caps": [
+        "captures/A-no-deployment-1440.png",
+        "captures/A-no-deployment-390.png",
+        "captures/A-no-deployment-chat-390.png"
+      ]
+    },
+    "B-empty-round": {
+      "outcome": "observed",
+      "version": "no version yet",
+      "bubbles": 0,
+      "panelText": "chat×No messages yet. Leave the first wish.your wish (1–80 ASCII bytes)Messages are not trimmed. Allowed: a-z 0-9 space . , ! ? -add · 0.200000000000000001 IMDbuild now · 1.000000000000000001 IMDconnect walletrefresh",
+      "addLabel": "add · 0.200000000000000001 IMD",
+      "buildLabel": "build now · 1.000000000000000001 IMD",
+      "caps": [
+        "captures/B-empty-round-chat-1440.png",
+        "captures/B-empty-round-chat-320.png"
+      ]
+    },
+    "C-senders": {
+      "outcome": "observed",
+      "bubbles": [
+        {
+          "sender": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "text": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2make it blue"
+        },
+        {
+          "sender": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "text": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "sender": "0xd4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+          "text": "0xd4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4add a star!"
+        }
+      ],
+      "overflow": {
+        "320": {
+          "vw": 320,
+          "scrollW": 320,
+          "chatScroll": 286,
+          "chatClient": 286,
+          "barBottom": 800,
+          "vh": 800
+        },
+        "390": {
+          "vw": 390,
+          "scrollW": 390,
+          "chatScroll": 356,
+          "chatClient": 356,
+          "barBottom": 800,
+          "vh": 800
+        },
+        "1440": {
+          "vw": 1440,
+          "scrollW": 1440,
+          "chatScroll": 416,
+          "chatClient": 416,
+          "barBottom": 800,
+          "vh": 800
+        }
+      },
+      "caps": [
+        "captures/C-senders-chat-1440.png",
+        "captures/C-senders-chat-390.png",
+        "captures/C-senders-chat-320.png"
+      ]
+    },
+    "D-keyboard": {
+      "outcome": "observed",
+      "expandedClosed": "true",
+      "order": [
+        "textarea:",
+        "button[connect]:connect wallet",
+        "button:refresh",
+        "body:No successful versio",
+        "button[chat]:chat",
+        "button[close-chat](Close chat):×",
+        "textarea:",
+        "button[connect]:connect wallet",
+        "button:refresh",
+        "body:No successful versio",
+        "button[chat]:chat",
+        "button[close-chat](Close chat):×",
+        "textarea:",
+        "button[connect]:connect wallet"
+      ],
+      "expandedAfterEnter": "true",
+      "afterChatTab": "<textarea id=\"message\" data-message=\"\" maxlength=\"80\" rows=\"2\" required=\"\" aria-",
+      "focusVisible": {
+        "outline": "auto 1px",
+        "box": "none"
+      },
+      "roles": [
+        "DIV::generated website:",
+        "P:status::",
+        "NAV::changeme navigation:",
+        "BUTTON::Previous version:",
+        "BUTTON::Next version:",
+        "BUTTON::Close chat:",
+        "DIV:::polite"
+      ]
+    },
+    "E-history": {
+      "outcome": "observed",
+      "seq": [
+        {
+          "version": "version 4 of 4",
+          "prevDisabled": false,
+          "nextDisabled": true,
+          "iframeSrc": "https://imd-ipfs.xyz/ipfs/bafybeiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaae/",
+          "status": "Frame load ended. Availability and final URL could not be verified."
+        },
+        {
+          "version": "version 3 of 4",
+          "prevDisabled": false,
+          "nextDisabled": false,
+          "iframeSrc": null,
+          "status": "Historical snapshot unavailable for this round."
+        },
+        {
+          "version": "version 2 of 4",
+          "prevDisabled": false,
+          "nextDisabled": false,
+          "iframeSrc": null,
+          "status": "Historical snapshot unavailable for this round."
+        },
+        {
+          "version": "version 1 of 4",
+          "prevDisabled": true,
+          "nextDisabled": false,
+          "iframeSrc": "https://imd-ipfs.xyz/ipfs/bafybeiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/",
+          "status": "Frame load ended. Availability and final URL could not be verified."
+        }
+      ]
+    },
+    "F-hostile-frame": {
+      "outcome": "observed",
+      "inner": {
+        "ran": true,
+        "title": "script-ran",
+        "log": [
+          "open:null",
+          "top-throw",
+          "blank-click-dispatched",
+          "form-submitted",
+          "post-ok",
+          "eth:undefined",
+          "storage-throw",
+          "fetch-blocked",
+          "timer-throw"
+        ],
+        "origin": "null"
+      },
+      "userTopClick": null,
+      "topUrl": "https://127.0.0.1:44947/site/",
+      "popups": [],
+      "iframe": {
+        "sandbox": "allow-scripts",
+        "allow": "camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'; usb 'none'; clipboard-read 'none'; clipboard-write 'none'; fullscreen 'none'",
+        "referrer": "no-referrer",
+        "title": "Generated page, saved version"
+      },
+      "exit": {
+        "href": "https://imd-ipfs.xyz/ipfs/bafybeiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/",
+        "target": "_self",
+        "rel": "noreferrer",
+        "hidden": false,
+        "text": "Open saved publication"
+      },
+      "frameDocs": [
+        "https://imd-ipfs.xyz/ipfs/bafybeiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaae/",
+        "https://imd-ipfs.xyz/ipfs/bafybeiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/"
+      ],
+      "unexpected": [
+        "https://evil.example/fetch",
+        "https://evil.example/nested"
+      ],
+      "csp": [
+        "The Content Security Policy directive 'frame-ancestors' is ignored when delivered via a <meta> element.",
+        "The Content Security Policy directive 'frame-ancestors' is ignored when delivered via a <meta> element.",
+        "The Content Security Policy directive 'frame-ancestors' is ignored when delivered via a <meta> element.",
+        "Blocked opening 'https://evil.example/popup' in a new window because the request was made in a sandboxed frame whose 'allow-popups' permission is not set.",
+        "Unsafe attempt to initiate navigation for frame with URL 'https://127.0.0.1:44947/site/' from frame with URL 'https://imd-ipfs.xyz/ipfs/bafybeiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/'. T",
+        "Blocked opening 'https://evil.example/blank' in a new window because the request was made in a sandboxed frame whose 'allow-popups' permission is not set.",
+        "Unsafe attempt to initiate navigation for frame with URL 'https://127.0.0.1:44947/site/' from frame with URL 'https://imd-ipfs.xyz/ipfs/bafybeiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/'. T",
+        "Blocked form submission to 'https://evil.example/form?' because the form's frame is sandboxed and the 'allow-forms' permission is not set."
+      ]
+    },
+    "F-exit": {
+      "outcome": "observed",
+      "before": "https://127.0.0.1:44947/site/",
+      "afterSynthetic": "https://127.0.0.1:44947/site/",
+      "afterReal": "chrome-error://chromewebdata/"
+    },
+    "Z-summary": {
+      "outcome": "observed",
+      "pageErrors": [],
+      "unexpected": [
+        "https://evil.example/fetch",
+        "https://evil.example/nested",
+        "https://evil.example/popup",
+        "https://evil.example/blank",
+        "https://evil.example/form?"
+      ],
+      "popups": [
+        "chrome-error://chromewebdata/",
+        "chrome-error://chromewebdata/"
+      ]
+    }
+  }
+}
