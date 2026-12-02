@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "bundle": "ethereum.mjs",
+  "sha256": "b7b1b175ed08adbe186ebd1d71dbdbbcfddd4112a9a78544ae204d5cf2ba9700",
+  "bytes": 58878,
+  "packages": [
+    {
+      "name": "ethers",
+      "version": "6.13.5",
+      "tarball": "https://registry.npmjs.org/ethers/-/ethers-6.13.5.tgz",
+      "integrity": "sha512-+knKNieu5EKRThQJWwqaJ10a6HE9sSehGeqWN65//wE7j47ZpFhKAnHB/JJFibwwg61I/koxaPsXbXpD/skNOQ==",
+      "license": "MIT",
+      "licenseFile": "LICENSE.ethers"
+    },
+    {
+      "name": "@noble/hashes",
+      "version": "1.3.2",
+      "tarball": "https://registry.npmjs.org/@noble/hashes/-/hashes-1.3.2.tgz",
+      "integrity": "sha512-MVC8EAQp7MvEcm30KWENFjgR+Mkmf+D189XJTkFIlwohU5hcBbn1ZkKq7KVTi2Hme3PMGF390DaL52beVrIihQ==",
+      "license": "MIT",
+      "licenseFile": "LICENSE.noble-hashes"
+    }
+  ],
+  "bundler": {
+    "name": "esbuild",
+    "version": "0.25.0"
+  },
+  "entry": "export { Interface, AbiCoder, checkResultErrors } from 'ethers/abi';\nexport { keccak256 } from 'ethers/crypto';\nexport { getAddress } from 'ethers/address';\n",
+  "options": [
+    "--bundle",
+    "--platform=browser",
+    "--format=esm",
+    "--target=es2022",
+    "--tree-shaking=true",
+    "--minify",
+    "--legal-comments=inline"
+  ]
+}
