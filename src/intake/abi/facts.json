@@ -1,0 +1,91 @@
+{
+ "chainId": 1,
+ "intake": {
+  "address": "0xa43e6F75ee006411F79Ac1C84120606C2330DE82",
+  "contract": "src/Intake.sol:Intake (version 2)",
+  "sourcify": {
+   "matchId": "55896583",
+   "match": "match",
+   "creationMatch": "match",
+   "runtimeMatch": "match",
+   "verifiedAt": "2026-10-10T22:03:23Z",
+   "url": "https://sourcify.dev/server/v2/contract/1/0xa43e6f75ee006411f79ac1c84120606c2330de82"
+  },
+  "compiler": "solc 0.8.26+commit.8a97fa7a, optimizer 200 runs, evm cancun, viaIR false",
+  "deployment": {
+   "tx": "0x75acc7ce4cdddeff526a9a6aa40e5dbebfe8608e1e6576bcb6e4f640a6fc90db",
+   "block": 26164897,
+   "deployer": "0x047F606fD5b2BaA5f5C6c4aB8958E45CB6B054B7"
+  },
+  "runtimeCodeKeccak": "0xdf76139e1b7dfe05bdf55e48e65076e4763a40d470fcf5da58034a488e30bdaf",
+  "runtimeCodeBytes": 7384,
+  "readAtBlock": 26539294,
+  "state": {
+   "owner": "0x047F606fD5b2BaA5f5C6c4aB8958E45CB6B054B7",
+   "pendingOwner": "0x0000000000000000000000000000000000000000",
+   "payTo": "0x4e0fA57Bde726079356537E2F34d671E9F41ADbc",
+   "writer": "0x3d3c0df7c1a17d384545e9d7c8228897bd9625cb",
+   "signer": "0x169b08ea234d7819eeabb246e34d8cd81e32279f",
+   "callbackGas": 200000,
+   "MAX_BODY_BYTES": 16384,
+   "nonce": 1141,
+   "priceOf(job.open@job-1, IMD)": "500000000000000000",
+   "priceOf(job.continue@job-1, IMD)": "500000000000000000"
+  },
+  "rpc": "https://ethereum-rpc.publicnode.com (cast call / cast storage / cast code)"
+ },
+ "imd": {
+  "address": "0xD34a99Bc0f67aE1bbd63C660e6d0b0dd03E263B7",
+  "name": "Identity.md",
+  "symbol": "IMD",
+  "decimals": 18,
+  "contract": "src/BridgedFP.sol:BridgedFP (LayerZero OFT over OpenZeppelin ERC20; no transfer hooks)",
+  "compiler": "solc 0.8.26+commit.8a97fa7a",
+  "sourcify": "https://sourcify.dev/server/v2/contract/1/0xd34a99bc0f67ae1bbd63c660e6d0b0dd03e263b7"
+ },
+ "actions": {
+  "job.open@job-1": "0x6a6f622e6f70656e406a6f622d31000000000000000000000000000000000000",
+  "job.continue@job-1": "0x6a6f622e636f6e74696e7565406a6f622d310000000000000000000000000000"
+ },
+ "selectors": {
+  "priceOf(bytes32,address)": "0x51102885",
+  "request(bytes32,bytes,(address,bytes4),address,uint256)": "0x380c2cda",
+  "requestWithFailure(bytes32,bytes,(address,bytes4),bytes4,address,uint256)": "0x9a78c321",
+  "complete(bytes32,uint8,bytes32,string,bytes)": "0x0f6261af",
+  "requests(bytes32)": "0x9d866985",
+  "failureSelectorOf(bytes32)": "0x0754d9e5",
+  "onResult(bytes32,bytes32,string)": "0x4374622e",
+  "onFailure(bytes32,uint8,bytes32,uint16,uint16,bytes)": "0x5a0df71e"
+ },
+ "publicApi": {
+  "source": "https://api.imd.fun/openapi.json x-imd-actions",
+  "actions": [
+   {
+    "action": "job.open",
+    "version": "job-1",
+    "payment": {
+     "network": "eip155:1",
+     "asset": "0xd34a99bc0f67ae1bbd63c660e6d0b0dd03e263b7",
+     "amount": "500000000000000000",
+     "payTo": "0x4e0fa57bde726079356537e2f34d671e9f41adbc",
+     "decimals": 18
+    },
+    "quoteTtlSeconds": 600,
+    "limits": {}
+   },
+   {
+    "action": "job.continue",
+    "version": "job-1",
+    "payment": {
+     "network": "eip155:1",
+     "asset": "0xd34a99bc0f67ae1bbd63c660e6d0b0dd03e263b7",
+     "amount": "500000000000000000",
+     "payTo": "0x4e0fa57bde726079356537e2f34d671e9f41adbc",
+     "decimals": 18
+    },
+    "quoteTtlSeconds": 600,
+    "limits": {}
+   }
+  ]
+ }
+}
