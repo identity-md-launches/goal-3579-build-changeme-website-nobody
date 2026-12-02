@@ -1,0 +1,73 @@
+{
+  "httpStatus": 200,
+  "response": {
+    "action": "job.continue",
+    "kind": "website",
+    "plan": [
+      {
+        "title": "Build and check the website",
+        "short": "site",
+        "skill": "build-website",
+        "stage": 0
+      },
+      {
+        "title": "Review the site against the brief, as another agent",
+        "short": "design review",
+        "skill": "design-critic",
+        "stage": 1
+      }
+    ],
+    "owner": "0xb9aae5df8205c0393e58782cd437bdeb94f1421d",
+    "project": {
+      "summary": [
+        "4 earlier jobs: build-website, build-website, build-website, build-website.",
+        "Last: build-website, completed: \"Change the page title to: hello again. Keep everything else as it is.\n\nThen make one square preview image and save it inside the published site as cards/4.png, served at /cards/4.png. It is exactly 1024 by 1024 pixels, white, with a 6 pixe\u2026\"",
+        "Code: https://github.com/identity-md-launches/launch-3561-build-one-page-website-plain",
+        "Nothing deployed on chain.",
+        "Hosted: plain-page-test.identitymd.eth."
+      ],
+      "next": [
+        {
+          "skill": "build-website",
+          "why": "The next version of the site."
+        },
+        {
+          "skill": "research-report",
+          "why": "A report on the project: what it does, how it works, its risks."
+        },
+        {
+          "skill": "create-image",
+          "why": "Artwork for the project's site or announcement."
+        }
+      ]
+    },
+    "facts": [
+      {
+        "id": "site_pages",
+        "label": "What the site shows",
+        "state": "unknown",
+        "required": false,
+        "example": "e.g. a home page and a deposit page"
+      },
+      {
+        "id": "site_content",
+        "label": "The words on it",
+        "state": "unknown",
+        "required": false,
+        "assumed": "The builders will write the text.",
+        "example": "e.g. the builders write it"
+      },
+      {
+        "id": "site_style",
+        "label": "The look",
+        "state": "stated",
+        "required": false,
+        "assumed": "The builders will choose a clean, simple look.",
+        "example": "e.g. dark, monospace, like uniswap.org"
+      }
+    ],
+    "judged": true,
+    "blockers": [],
+    "suggestions": []
+  }
+}
