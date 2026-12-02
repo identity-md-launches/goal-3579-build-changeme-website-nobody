@@ -1,0 +1,7 @@
+full-suite.txt 0
+reporting.json 0
+strict.json 1
+regressions.txt 0
+final-audit.txt 0
+identity.txt 1
+identity-retry.txt 0

@@ -1,0 +1,213 @@
+{
+  "reviewedCommit": "5d306550ea97ba0b7f8b796a9cda2e6fc71a52e3",
+  "finalReviewedCommit": "2483a92a88c9489417adc2ecfeb9e9fd15d48e62",
+  "sourceHash": "45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7",
+  "reviewer": "Independent gate-review session separate from the landed implementation and handoff; personnel identity and human sign-off unverified",
+  "independent": true,
+  "releaseReady": false,
+  "predeploymentReady": false,
+  "firstPaidRoundVerified": false,
+  "deploymentRecommended": false,
+  "checks": [
+    {
+      "command": "curl -fsSL batch board URL",
+      "outcome": "Exit 0. Twelve prerequisites landed; trunk matches HEAD."
+    },
+    {
+      "command": "sh tools/forge-test.sh",
+      "outcome": "Exit 0. 288 passed, 0 failed, 0 skipped."
+    },
+    {
+      "command": "node tools/check-release.mjs",
+      "outcome": "Exit 0. Evaluation complete with releaseReady:false."
+    },
+    {
+      "command": "node tools/check-release.mjs --strict",
+      "outcome": "Exit 1. Identical blocked JSON, 21 blocker entries."
+    },
+    {
+      "command": "node test/release-gate/check.mjs",
+      "outcome": "Exit 0. 48 checks, including both real CLI modes."
+    },
+    {
+      "command": "node tools/check-audit.mjs audit/e4/final/findings.json",
+      "outcome": "Exit 0. Structure only, 13 checks and 17 findings."
+    },
+    {
+      "command": "git diff --exit-code 29697233492254a0e276a2961e2521652cc43870 -- audit/e4/final audit/e4/site audit/e4/publication-repair audit/final",
+      "outcome": "Exit 0, empty diff."
+    },
+    {
+      "command": "python3 audit/e4/gate-review/verify-handoff.py",
+      "outcome": "Initial exit 1 during historical ABI lookup, Git exit 128 (missing blob could not be cached). Both source hashes already matched."
+    },
+    {
+      "command": "python3 audit/e4/gate-review/verify-handoff.py test/scratch/gate-review-old-abi.json",
+      "outcome": "Exit 0 after fetching the pinned ABI blob and verifying its Git object hash. Both source hashes match, 98-entry current ABI identical to build; sole delta is recovery signature correction."
+    },
+    {
+      "command": "curl -sS -L exact public host GETs; curl -fsSL goal children GET",
+      "outcome": "Exit 0. Both hosts HTTP 404; children array empty."
+    }
+  ],
+  "milestones": {
+    "site": {
+      "artifactExists": false,
+      "pending": [
+        "SITE-01",
+        "SITE-02",
+        "SITE-03",
+        "SITE-04",
+        "SITE-05",
+        "SITE-06",
+        "SITE-07",
+        "SITE-08",
+        "SITE-09",
+        "SITE-10",
+        "SITE-11",
+        "SITE-12",
+        "SITE-13",
+        "SITE-14",
+        "SITE-15",
+        "SITE-16",
+        "SITE-17",
+        "SITE-18"
+      ]
+    },
+    "publication": {
+      "firstPaidRoundVerified": false,
+      "unresolved": [
+        "LC-08",
+        "LC-10",
+        "CONFORMANCE-001",
+        "E4P-01"
+      ]
+    }
+  },
+  "pinnedVerdictUnresolved": [
+    "LC-01",
+    "LC-02",
+    "LC-04",
+    "LC-08",
+    "LC-10",
+    "CONFORMANCE-001",
+    "FINAL-SITE-01",
+    "E4P-01",
+    "E4P-02"
+  ],
+  "unresolved": [
+    "LC-01",
+    "LC-02",
+    "LC-04",
+    "LC-08",
+    "LC-10",
+    "CONFORMANCE-001",
+    "FINAL-SITE-01",
+    "E4P-01",
+    "E4P-02",
+    "HANDOFF-RULES-01",
+    "GATE-ORDER-01"
+  ],
+  "findings": [
+    {
+      "id": "LC-01",
+      "severity": "High",
+      "location": "src/Changeme.sol:108-109,137-146; src/proof/ResultProof.sol",
+      "impact": "Unavailable or unsupported authenticated results can strand prior paid messages in an unordered round.",
+      "status": "open",
+      "reproduction": "Existing audit-e4-protocol unavailable-proof and authentic-over-cap cases pass.",
+      "evidence": "Parser fixes widen coverage. The pre-order payment liveness gap persists."
+    },
+    {
+      "id": "LC-02",
+      "severity": "Low",
+      "location": "src/Changeme.sol:179-206; fixed Intake callback delivery",
+      "impact": "A recorded paid completion can remain undelivered without replay. Retrying costs the full price.",
+      "status": "open",
+      "reproduction": "Embedded-runtime test_E4_LC02_* pass.",
+      "evidence": "Block 26540574 stipend 200000. Cold delivery passed at that stipend, but the upstream stipend remains mutable."
+    },
+    {
+      "id": "LC-04",
+      "severity": "Low",
+      "location": "src/Changeme.sol:179-196; Intake success interface",
+      "impact": "An upstream payload-association failure can install a result hash that does not represent the live paid result.",
+      "status": "open",
+      "reproduction": "Reran existing embedded-runtime LC-04 receiver regression.",
+      "evidence": "Current-ID/completion checks pass. The upstream success association remains unbound."
+    },
+    {
+      "id": "LC-08",
+      "severity": "Informational",
+      "location": "src/Changeme.sol:150-158,249-261; src/body/OrderBody.sol",
+      "impact": "A prescribed pre-success retry can be rejected by the build service for a hosted parent.",
+      "status": "open",
+      "reproduction": "Re-emitted and replayed override-before-success-hosted and unhosted control.",
+      "evidence": "body-rechecks.json records HTTP 200 with invalid_input for the hosted parent."
+    },
+    {
+      "id": "LC-10",
+      "severity": "Medium",
+      "location": "src/proof/ResultProof.sol; website proof retrieval and service payer authorization",
+      "impact": "Contract-owned paid continuation and browser raw-proof attachment remain unverified.",
+      "status": "open",
+      "reproduction": "Rehashed the 754-byte raw fixture; test_E4_LC10_RealBuildWebsiteResultOrdersContinuation passes locally.",
+      "evidence": "The sample open result matches the archived mainnet callback hash. It cannot establish this contract's paid lifecycle."
+    },
+    {
+      "id": "CONFORMANCE-001",
+      "severity": "Medium",
+      "location": "src/version/VersionCids.sol; made-by-chat.identitymd.eth and publication service",
+      "impact": "Exact-name CID publication and screenshot delivery remain unverified.",
+      "status": "open",
+      "reproduction": "Cold ENS, bounded resolver and save tests pass; pinned mainnet owner/resolver still zero.",
+      "evidence": "Block 26540574 and local results in REPORT.md."
+    },
+    {
+      "id": "FINAL-SITE-01",
+      "severity": "High",
+      "location": "Static frontend delivery; audit/e4/site/acceptance.json",
+      "impact": "No delivered site/wallet/frame implementation is ready for browser acceptance.",
+      "status": "open",
+      "reproduction": "Tree inspection and fresh GETs to both public sites.",
+      "evidence": "Both returned 404; all 18 pending cases remain."
+    },
+    {
+      "id": "E4P-01",
+      "severity": "Medium",
+      "location": "src/Changeme.sol:50,173-177,262-266",
+      "impact": "Permanent CID capture loss can leave all subsequent cards on SVG.",
+      "status": "open",
+      "reproduction": "Publication lag, unchanged CID, timely CID and reverted-order regressions pass.",
+      "evidence": "The repair prevents delayed prior CID attribution by latching ambiguity. No resumed capture or authenticated round-to-CID binding is present."
+    },
+    {
+      "id": "E4P-02",
+      "severity": "Low",
+      "location": "docs/ABI.json; docs/DEPLOY.md:80,101,108; src/Changeme.sol:137",
+      "impact": "The published ABI and handoff example select an obsolete recovery call.",
+      "status": "open",
+      "reproduction": "Independent comparison of the current compiled ABI, current export and authenticated reviewed-revision export.",
+      "evidence": "Correction verified: current ABI is identical to the compiled artifact and guidance uses recoverProof(bytes). The final pinned verdict still treats E4P-02 as open and strict mode blocks on it.",
+      "correctionVerified": true
+    },
+    {
+      "id": "HANDOFF-RULES-01",
+      "severity": "Low",
+      "location": "test/rules-hostile/RULES.md:7,10",
+      "impact": "Two absent test names leave three rule citation occurrences without executed evidence.",
+      "status": "open",
+      "reproduction": "Run node tools/check-release.mjs --strict and compare the two names against test sources and full-suite execution.",
+      "evidence": "Six strict blocker messages persist despite 288 passing tests. Reconcile cited ENS behavior and rerun independent coverage review."
+    },
+    {
+      "id": "GATE-ORDER-01",
+      "severity": "High",
+      "location": "tools/check-release.mjs:82\u201384,235\u2013248; audit/e4/site/acceptance.json",
+      "impact": "The strict gate needs deployed-side evidence before deployment is permitted. The documented workflow deploys before running the hosted frontend step.",
+      "status": "open",
+      "reproduction": "Compare the strict result and pending SITE-17/18 cases to workflow documentation and final review release conditions.",
+      "evidence": "No demonstrated equivalent predeployment service path exists in the evidence. Local tests, unpaid checking, and goal-payer publication leave the paid contract lifecycle unverified."
+    }
+  ]
+}

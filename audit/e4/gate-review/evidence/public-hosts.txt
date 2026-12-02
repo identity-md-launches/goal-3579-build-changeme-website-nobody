@@ -1,0 +1,4 @@
+404 https://changeme.imd.site/
+curl exit 0
+404 https://made-by-chat.imd.site/
+curl exit 0

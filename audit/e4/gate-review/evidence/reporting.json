@@ -1,0 +1,117 @@
+{
+  "releaseReady": false,
+  "milestones": {
+    "site": {
+      "artifactExists": false,
+      "pending": [
+        "SITE-01",
+        "SITE-02",
+        "SITE-03",
+        "SITE-04",
+        "SITE-05",
+        "SITE-06",
+        "SITE-07",
+        "SITE-08",
+        "SITE-09",
+        "SITE-10",
+        "SITE-11",
+        "SITE-12",
+        "SITE-13",
+        "SITE-14",
+        "SITE-15",
+        "SITE-16",
+        "SITE-17",
+        "SITE-18"
+      ]
+    },
+    "publication": {
+      "firstPaidRoundVerified": false,
+      "unresolved": [
+        "LC-08",
+        "LC-10",
+        "CONFORMANCE-001",
+        "E4P-01"
+      ]
+    }
+  },
+  "unresolved": [
+    "LC-01",
+    "LC-02",
+    "LC-04",
+    "LC-08",
+    "LC-10",
+    "CONFORMANCE-001",
+    "FINAL-SITE-01",
+    "E4P-01",
+    "E4P-02"
+  ],
+  "reviewedRevision": "2483a92a88c9489417adc2ecfeb9e9fd15d48e62",
+  "headCommit": "5d306550ea97ba0b7f8b796a9cda2e6fc71a52e3",
+  "sourceHash": "45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7",
+  "reviewedSourceHash": "45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7",
+  "blockers": [
+    "final review releaseReady is not true",
+    "final review predeploymentReady is not true",
+    "final review firstPaidRoundVerified is not true",
+    "finding LC-01 (High) is not resolved: status=open",
+    "finding LC-02 (Low) is not resolved: status=open",
+    "finding LC-04 (Low) is not resolved: status=open",
+    "finding LC-08 (Informational) is not resolved: status=open",
+    "finding LC-10 (Medium) is not resolved: status=open",
+    "finding CONFORMANCE-001 (Medium) is not resolved: status=open",
+    "finding FINAL-SITE-01 (High) is not resolved: status=open",
+    "finding E4P-01 (Medium) is not resolved: status=open",
+    "finding E4P-02 (Low) is not resolved: status=open",
+    "rule test test_FailingEnsReadsLeaveOrderLiveAndSaveAvailable did not execute successfully",
+    "test/rules-hostile/RULES.md: cites test `test_FailingEnsReadsLeaveOrderLiveAndSaveAvailable` which no longer exists under test/",
+    "rule test test_FailingEnsReadsLeaveOrderLiveAndSaveAvailable did not execute successfully",
+    "test/rules-hostile/RULES.md: cites test `test_FailingEnsReadsLeaveOrderLiveAndSaveAvailable` which no longer exists under test/",
+    "rule test test_SaveDoesNotBackfillAnOlderSuccessfulRound did not execute successfully",
+    "test/rules-hostile/RULES.md: cites test `test_SaveDoesNotBackfillAnOlderSuccessfulRound` which no longer exists under test/",
+    "no outer site found at dist/index.html; outer-site rules (frame, bottom bar, chat panel, empty-state) have no implementation to test (matches FINAL-SITE-01)",
+    "site acceptance incomplete: FINAL-SITE-01 remains blocked",
+    "required body override-before-success-hosted rejected or lacks acceptance evidence"
+  ],
+  "checks": [
+    {
+      "command": "git rev-parse HEAD",
+      "outcome": "5d306550ea97ba0b7f8b796a9cda2e6fc71a52e3"
+    },
+    {
+      "command": "node tools/check-audit.mjs audit/e4/final/findings.json",
+      "outcome": "structure valid"
+    },
+    {
+      "command": "git merge-base --is-ancestor <reviewedCommit> HEAD",
+      "outcome": "reviewed commit is an ancestor of HEAD"
+    },
+    {
+      "command": "final review disposition",
+      "outcome": "9 unresolved ID(s): LC-01, LC-02, LC-04, LC-08, LC-10, CONFORMANCE-001, FINAL-SITE-01, E4P-01, E4P-02"
+    },
+    {
+      "command": "recomputed changeme-source-v1 sourceHash at HEAD",
+      "outcome": "45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7"
+    },
+    {
+      "command": "sh tools/forge-test.sh",
+      "outcome": "288 passed, 0 failed, 0 skipped"
+    },
+    {
+      "command": "RULES.md rule-to-test cross-check",
+      "outcome": "4 file(s), 51 row(s), 63 cited test name(s)"
+    },
+    {
+      "command": "e4 body receipt integrity and acceptance",
+      "outcome": "13 required variants evaluated"
+    },
+    {
+      "command": "compiled Changeme size",
+      "outcome": "runtime 24528 B, initcode 25004 B"
+    },
+    {
+      "command": "docs/ABI.json vs compiled ABI",
+      "outcome": "identical"
+    }
+  ]
+}
