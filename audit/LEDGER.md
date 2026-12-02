@@ -54,3 +54,31 @@ reproductions are [REPORT](final/REPORT.md), [findings](final/findings.json), an
 CONFORMANCE-001, RC-01, FINAL-SITE-01. All severities and unverified requirements
 block readiness. No accepted-risk waivers. Completing the audit target or passing
 the report schema checker does not authorize deployment. Keep the original goal binding.
+
+## E4 final review — superseding dispositions
+
+Revision `2483a92a88c9489417adc2ecfeb9e9fd15d48e62`, sourceHash
+`45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7`.
+[Report](e4/final/REPORT.md) and [machine-readable findings](e4/final/findings.json).
+
+| ID | E4 disposition | Retest and remaining evidence |
+| --- | --- | --- |
+| LC-01 | **Open** | Shared bounded parser works. Unavailable or unsupported exact proof can still strand existing contributions. |
+| LC-02 | **Open** | Cold embedded-runtime delivery at 200,000 passes. One-shot delivery and mutable stipend remain. |
+| LC-03 | Resolved | Late replies before supersession count as specified. Boundary tests pass. |
+| LC-04 | **Open** | Existing residual regression passes. Intake success association remains unbound. |
+| LC-05 | Resolved | Failure-field cleanup regressions pass. |
+| LC-06 | Resolved | Unexpected pre-success proof rejected. |
+| LC-07 | Resolved | Failed-round add guard passes. |
+| LC-08 | **Open** | Fresh unpaid checker blocks the exact hosted-parent pre-success body. |
+| LC-09 | Resolved | Card, event and message slots align. |
+| LC-10 | **Open** | Real raw build-website fixture matches its receipt and parses locally. Contract-owned paid continuation and browser proof attachment remain unverified. |
+| CONFORMANCE-001 | **Open** | Cold local ENS read passes. Exact mainnet name still has zero owner/resolver at block 26,540,574. Publication evidence outstanding. |
+| REPAIR-SIZE | Resolved at this source hash | Rebuilt artifact is 24,528 B runtime, 25,004 B initcode. |
+| RC-01 | Resolved | Shared hash-bound semantic parser confirmed with normal and delayed-path agreement. |
+| FINAL-SITE-01 | **Open** | Both public hosts returned 404, and browser/wallet cases remain pending. |
+| E4P-01 | **Open** | Misattribution prevention permanently disables future CID capture after an overtaken unsaved success. |
+| E4P-02 | **Open** | Compiled proof recovery signature differs from exported ABI and deployment instructions. |
+| E4P-03 | Resolved | Replacement embedded-Intake regression coverage exists and was rerun. |
+
+Release readiness remains blocked. Predeployment and first-paid-round evidence remain outstanding.

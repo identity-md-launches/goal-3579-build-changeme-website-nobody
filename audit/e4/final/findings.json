@@ -1,0 +1,218 @@
+{
+  "reviewedCommit": "2483a92a88c9489417adc2ecfeb9e9fd15d48e62",
+  "sourceHash": "45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7",
+  "reviewer": "Final-review audit session; session-level independence from landed implementation, personnel identity and human sign-off unverified",
+  "independent": true,
+  "releaseReady": false,
+  "predeploymentReady": false,
+  "firstPaidRoundVerified": false,
+  "checks": [
+    {
+      "command": "git ls-tree / git cat-file; changeme-source-v1 with checkout comparison",
+      "outcome": "62 blobs match; no source-path diff against 10dba94"
+    },
+    {
+      "command": "sh tools/forge-test.sh",
+      "outcome": "exit 0; 288 passed, 0 failed, 0 skipped"
+    },
+    {
+      "command": "forge fmt --check",
+      "outcome": "exit 1; nine pre-existing out-of-scope test files listed in REPORT.md"
+    },
+    {
+      "command": "forge fmt --check src test/audit-e4-final",
+      "outcome": "exit 0"
+    },
+    {
+      "command": "forge build --offline --use tools/solc/solc-linux-amd64-v0.8.28 --sizes --skip test",
+      "outcome": "exit 0; 24528 B runtime (48 B spare), 25004 B initcode; lint warnings"
+    },
+    {
+      "command": "Pinned forge test --match-test '(test_ColdEns|test_E4_LC02_RealIntake(DeliversColdResult|Minimum)|test_GasResultUriLengths|test_GasZeroHashResult)' -vv",
+      "outcome": "exit 0; five pass; embedded Intake delivers cold at 200000, delivering upper bound 135179; cold onFailure 63130 gas at 129 error bytes in direct harness"
+    },
+    {
+      "command": "Pinned forge test --match-test test_ColdEns -vvvv",
+      "outcome": "exit 0; capped resolver self-call 19125 gas on a cold storage-backed mock path"
+    },
+    {
+      "command": "python3 audit/e4/final/recheck-bodies.py",
+      "outcome": "exit 0; 13 exact emitted envelopes; 12 empty blocker lists, one hosted-parent policy blocker"
+    },
+    {
+      "command": "python3 audit/e4/publication-repair/verify-receipts.py",
+      "outcome": "exit 0; 13 archived receipt chains verified"
+    },
+    {
+      "command": "Mainnet read-only eth_call and eth_getCode at block 26540574",
+      "outcome": "Intake stipend 200000 and runtime matches fixture; exact ENS owner/resolver zero"
+    },
+    {
+      "command": "cast keccak of decoded raw website fixture bytes",
+      "outcome": "Matches archived Completed.resultHash"
+    },
+    {
+      "command": "curl -sS -L public host GETs; compare docs/ABI.json to compiled artifact",
+      "outcome": "Both sites return 404; ABI recovery signature mismatch"
+    },
+    {
+      "command": "node tools/check-audit.mjs audit/e4/final/findings.json",
+      "outcome": "exit 0; structure only"
+    }
+  ],
+  "findings": [
+    {
+      "id": "LC-01",
+      "severity": "High",
+      "location": "src/Changeme.sol:108-109,137-146; src/proof/ResultProof.sol",
+      "impact": "Unavailable or unsupported authenticated results can strand prior paid messages in an unordered round.",
+      "status": "open",
+      "reproduction": "Existing audit-e4-protocol unavailable-proof and authentic-over-cap cases pass.",
+      "evidence": "Parser fixes widen coverage. The pre-order payment liveness gap persists."
+    },
+    {
+      "id": "LC-02",
+      "severity": "Low",
+      "location": "src/Changeme.sol:179-206; fixed Intake callback delivery",
+      "impact": "A recorded paid completion can remain undelivered without replay. Retrying costs the full price.",
+      "status": "open",
+      "reproduction": "Embedded-runtime test_E4_LC02_* pass.",
+      "evidence": "Block 26540574 stipend 200000. Cold delivery passed at that stipend, but the upstream stipend remains mutable."
+    },
+    {
+      "id": "LC-03",
+      "severity": "Low",
+      "location": "src/Changeme.sol:150-206,238-247",
+      "impact": "Timing of late replies and superseded attempts.",
+      "status": "resolved",
+      "reproduction": "Existing late callback and retry/skip boundary tests pass.",
+      "evidence": "The goal explicitly requires late responses to count until retry or skip."
+    },
+    {
+      "id": "LC-04",
+      "severity": "Low",
+      "location": "src/Changeme.sol:179-196; Intake success interface",
+      "impact": "An upstream payload-association failure can install a result hash that does not represent the live paid result.",
+      "status": "open",
+      "reproduction": "Reran existing embedded-runtime LC-04 receiver regression.",
+      "evidence": "Current-ID/completion checks pass. The upstream success association remains unbound."
+    },
+    {
+      "id": "LC-05",
+      "severity": "Informational",
+      "location": "src/Changeme.sol:179-206,275-298",
+      "impact": "Old failure data could survive a state transition.",
+      "status": "resolved",
+      "reproduction": "Failure reset regressions pass in the callback and lifecycle suites.",
+      "evidence": "A new attempt or success clears the applicable obsolete failure state."
+    },
+    {
+      "id": "LC-06",
+      "severity": "Informational",
+      "location": "src/Changeme.sol:99-105",
+      "impact": "Unexpected pre-success proof acceptance.",
+      "status": "resolved",
+      "reproduction": "Pre-success proof rejection regressions pass.",
+      "evidence": "UnexpectedProof is raised before a paid order."
+    },
+    {
+      "id": "LC-07",
+      "severity": "Informational",
+      "location": "src/Changeme.sol:91-97",
+      "impact": "Failed-round adds need a clear rejection.",
+      "status": "resolved",
+      "reproduction": "Failed-round add regressions pass.",
+      "evidence": "RoundFailed is returned."
+    },
+    {
+      "id": "LC-08",
+      "severity": "Informational",
+      "location": "src/Changeme.sol:150-158,249-261; src/body/OrderBody.sol",
+      "impact": "A prescribed pre-success retry can be rejected by the build service for a hosted parent.",
+      "status": "open",
+      "reproduction": "Re-emitted and replayed override-before-success-hosted and unhosted control.",
+      "evidence": "body-rechecks.json records HTTP 200 with invalid_input for the hosted parent."
+    },
+    {
+      "id": "LC-09",
+      "severity": "Informational",
+      "location": "src/Changeme.sol:91-115,417-424",
+      "impact": "Slot indexing could diverge from cards and events.",
+      "status": "resolved",
+      "reproduction": "One-based slot and boundary regressions pass.",
+      "evidence": "Message, card and event slots agree."
+    },
+    {
+      "id": "LC-10",
+      "severity": "Medium",
+      "location": "src/proof/ResultProof.sol; website proof retrieval and service payer authorization",
+      "impact": "Contract-owned paid continuation and browser raw-proof attachment remain unverified.",
+      "status": "open",
+      "reproduction": "Rehashed the 754-byte raw fixture; test_E4_LC10_RealBuildWebsiteResultOrdersContinuation passes locally.",
+      "evidence": "The sample open result matches the archived mainnet callback hash. It cannot establish this contract's paid lifecycle."
+    },
+    {
+      "id": "CONFORMANCE-001",
+      "severity": "Medium",
+      "location": "src/version/VersionCids.sol; made-by-chat.identitymd.eth and publication service",
+      "impact": "Exact-name CID publication and screenshot delivery remain unverified.",
+      "status": "open",
+      "reproduction": "Cold ENS, bounded resolver and save tests pass; pinned mainnet owner/resolver still zero.",
+      "evidence": "Block 26540574 and local results in REPORT.md."
+    },
+    {
+      "id": "REPAIR-SIZE",
+      "severity": "High",
+      "location": "src/Changeme.sol compiled artifact",
+      "impact": "Deployment size has 48 bytes of runtime margin at this source pin.",
+      "status": "resolved",
+      "reproduction": "Rebuilt with the pinned compiler and --sizes.",
+      "evidence": "24528 B runtime and 25004 B initcode are within limits."
+    },
+    {
+      "id": "RC-01",
+      "severity": "Medium",
+      "location": "src/Changeme.sol:108-109,137-143; src/proof/ResultProof.sol",
+      "impact": "The former divergent recovery parser could pick a different parent.",
+      "status": "resolved",
+      "reproduction": "testFuzz_E4_RC01_RecoveryAndNormalOrderAgree and semantic parser cases pass.",
+      "evidence": "Both call sites now share the same hash-bound semantic parser."
+    },
+    {
+      "id": "FINAL-SITE-01",
+      "severity": "High",
+      "location": "Static frontend delivery; audit/e4/site/acceptance.json",
+      "impact": "No delivered site/wallet/frame implementation is ready for browser acceptance.",
+      "status": "open",
+      "reproduction": "Tree inspection and fresh GETs to both public sites.",
+      "evidence": "Both returned 404; all 18 pending cases remain."
+    },
+    {
+      "id": "E4P-01",
+      "severity": "Medium",
+      "location": "src/Changeme.sol:50,173-177,262-266",
+      "impact": "Permanent CID capture loss can leave all subsequent cards on SVG.",
+      "status": "open",
+      "reproduction": "Publication lag, unchanged CID, timely CID and reverted-order regressions pass.",
+      "evidence": "The repair prevents delayed prior CID attribution by latching ambiguity. No resumed capture or authenticated round-to-CID binding is present."
+    },
+    {
+      "id": "E4P-02",
+      "severity": "Low",
+      "location": "docs/ABI.json:462; docs/DEPLOY.md:98; src/Changeme.sol:137",
+      "impact": "The published ABI and handoff example select an obsolete recovery call.",
+      "status": "open",
+      "reproduction": "Compared exported ABI with pinned compiled artifact.",
+      "evidence": "Export has bytes,uint256; compiled recoverProof takes bytes."
+    },
+    {
+      "id": "E4P-03",
+      "severity": "Informational",
+      "location": "test/audit-e4-protocol/AuditE4Protocol.t.sol:380-443",
+      "impact": "Earlier callback test citations had no matching test.",
+      "status": "resolved",
+      "reproduction": "Located and reran the replacement test_E4_LC02_* cases.",
+      "evidence": "Embedded-runtime cold delivery, stipend search and undelivered behavior are covered."
+    }
+  ]
+}
