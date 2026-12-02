@@ -1,0 +1,26 @@
+.changeme-frame {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.changeme-generated-page {
+  flex: 1 1 0;
+  display: block;
+  inline-size: 100%;
+  min-block-size: 0;
+  border: 0;
+}
+
+.changeme-frame > p,
+.changeme-frame > a {
+  margin: 0.25rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.changeme-frame > a {
+  align-self: start;
+  text-decoration: underline;
+}
