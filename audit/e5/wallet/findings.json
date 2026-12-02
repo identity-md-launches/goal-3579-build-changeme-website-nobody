@@ -1,0 +1,19 @@
+{"reviewedCommit":"1568f61d26112582778464b050cd4754a43d856b",
+"sourceHash":"559cb8187a8ad29af96afbfa1e85f45ced928779872f0aad9f7f0af1fc379bd8",
+"distHash":"5813eec284ba0bcc9eb74d4f2a383041a27bf33159ea63c6cd200722a8195be9",
+"webChecksHash":"bfe918ad3a09f86b126f6bef5c1aef31139be7e18f68c146d14355600b22113a",
+"reviewer":"e5 review-wallet worker (independent of dist/wallet, dist/core and web-checks authors)",
+"independent":true,
+"checks":[
+{"command":"node test/scratch/probe.mjs (dist/core/model.mjs quote/state probe, price 5e17+3)","outcome":"pass: ordinary due 1e17+1 (ceil price/5); fifth due 1e17+1 with no shortfall; push at count 1 due 4e17+2 (pulls everything missing); retry due = full price; skip false at failedAt+86399, true at +86400; pending->failed at orderedAt+86400; empty retry parent -> 0x; non-UUID parent rejected; uppercase and 81-byte messages rejected"},
+{"command":"node --test web-checks/{chain,core,frame,integration,proof,view,wallet}/*.test.mjs (10 files)","outcome":"pass: all exit 0"},
+{"command":"static read dist/wallet/index.mjs:188,249,322-358","outcome":"pass: approval only when allowance != due, and it approves exactly due (no difference or unlimited approval); the receipt checks MessageAdded paid == ceil(price/5); the Approval event and post-receipt allowance are verified"},
+{"command":"static read dist/wallet/index.mjs:150-161, dist/proof/index.mjs:152","outcome":"pass: proof hash = keccak256(original bytes); publication bytes compared to resultHash; retry with empty parent reuses originalParent"},
+{"command":"src/Changeme.sol:166,225,239 vs model.mjs roundState","outcome":"pass: skip/timeout boundaries match the contract (>=)"},
+{"command":"browser session with isolated wallet/RPC fixture, E4 fixture through an ordering submission, wallet rejection UI, /requests/check body receipts","outcome":"pending: not run in this review; no matching evidence"},
+{"command":"host, service-payer and genuine paid order checks","outcome":"pending: no matching evidence; out of scope (no deployment or paid order)"}
+],
+"findings":[
+{"id":"E5-WALLET-01","severity":"info","location":"SITE-04..12, SITE-18 browser cases","impact":"The integrated-page browser behavior (rendered state, wallet rejection, quote change prompts, exact body receipts) has no browser evidence in this review, so the gate should not count these cases as passed.","reproduction":"Run web-checks/integration/browser.mjs in a Chromium with the isolated fixture and record the requests","evidence":"No browser session was executed; only node suites and static or model checks ran.","status":"open-pending-evidence"},
+{"id":"E5-WALLET-02","severity":"info","location":"host / service-payer / paid order","impact":"Live checks are unverified.","reproduction":"Requires deployment and a paid order, which this batch forbids.","evidence":"No deployment or paid order was made, by rule.","status":"pending"}
+]}
