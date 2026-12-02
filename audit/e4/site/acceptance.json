@@ -1,0 +1,152 @@
+{
+  "finding": "FINAL-SITE-01",
+  "status": "open",
+  "reviewedCommit": "723bb76e9ddd66fb2a1097d40e949068c8e8d596",
+  "execution": "Pending cases require a future frontend. Local browser/wallet simulations come first. Public deployment and paid checks require a separate authorized release decision.",
+  "cases": [
+    {
+      "id": "SITE-01",
+      "mode": "browser",
+      "rule": "Static outer shell and reference look",
+      "source": "Public fivewords HTML/CSS and docs/FRONTEND.md workflow request",
+      "acceptance": "At widths 320, 390 and 1440, inspect compact monospace, gray and white surfaces, square black outlines, #BFE3FF replacing yellow; frame fills available viewport above persistent changeme / page by strangers / version / chat bar. Check no horizontal overflow with longest values.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-02",
+      "mode": "browser",
+      "rule": "Initial collection and clear empty states",
+      "source": "currentRound, lastSuccessfulRound, roundInfo",
+      "acceptance": "Load round 1 with zero messages and zero successes. Show no version yet and no build in progress; with valid quote and connected wallet allow first message. With no verified deployment keep writes unavailable; fixture mode must be explicit.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-03",
+      "mode": "browser",
+      "rule": "Chat, slots and sender attribution",
+      "source": "messageAt, MessageAdded, CardMinted, ownerOf",
+      "acceptance": "Toggle right overlay; test keyboard focus, status changes, long sender wrapping and mobile reachability. Transfer a card, then verify its bubble retains original author. Reject second submission by same address and enforce exact message charset and 1/80 byte boundaries.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-04",
+      "mode": "browser-wallet",
+      "rule": "Connect and switch chain",
+      "source": "Wallet provider / EIP-6963; verified chain ID 1 handoff",
+      "acceptance": "Read without wallet. Connect only on click, handle rejection, wrong chain, switch confirmation and account changes. Test a mobile wallet browser and verify neither read-only nor wallet mode needs an invented address.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-05",
+      "mode": "browser-wallet",
+      "rule": "Ordinary, push and fifth-message dues",
+      "source": "Intake.priceOf, roundInfo.count/contributed, lastSuccessfulRound, add, IMD transfer receipts",
+      "acceptance": "Compare exact quotes, approvals and total pulls for open and continue, early push and both buttons at slot five. Use indivisible price, price drift, already-funded pot and zero price. Render add · <due> IMD and build now · <due> IMD with true 18-decimal formatting and fifth-slot warning.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-06",
+      "mode": "browser-wallet",
+      "rule": "Exact allowance, simulation and races",
+      "source": "IMD.balanceOf/allowance/approve; Changeme write simulation",
+      "acceptance": "Exercise zero, smaller, equal and excessive allowances, zero due, insufficient balance, rejection, stale quote, dropped/reverted/replaced transaction, account change and round/price drift between approvals and action. Confirm ERC-20 approval targets Changeme with exact total, and residual allowance is visible and explicitly revocable.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-07",
+      "mode": "browser-wallet",
+      "rule": "Raw proof attachment",
+      "source": "lastSuccessfulRound, roundInfo, BuildResult, Intake.Completed, ResultProof, website-evidence fixtures",
+      "acceptance": "Read raw bytes via canonical gateway path, including clipped-URI fallback to a matching Completed log. Check CORS, redirect refusal, decoded size cap and Keccak. Inspect byte-identical calldata; reject wrong request or hash, jobs API differing bytes, reserialized JSON, conflicts and oversize. First build and nonordering add carry 0x.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-08",
+      "mode": "browser-wallet",
+      "rule": "Unordered proof recovery",
+      "source": "proofRecoveryAt, messageAt, recoverProof(bytes), Intake.priceOf",
+      "acceptance": "Only a contributor at or after boundary can submit the same authenticated proof; verify due max(P-C,0), timer reset on another contribution and no usable retry or skip when raw proof is unavailable.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-09",
+      "mode": "browser",
+      "rule": "Pending and failed UI",
+      "source": "BuildOrdered, roundInfo, roundFailure, BuildFailed, BuildResult, Intake.Completed",
+      "acceptance": "Pending locks message and payment controls, while existing versions remain browsable. Show callback failure or zero hash as failed. Undelivered Intake completion alone cannot make site successful.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-10",
+      "mode": "browser-wallet",
+      "rule": "Timeout and skip boundaries",
+      "source": "TIMEOUT, latest block timestamp, roundInfo.failedAt, skip, optional markTimedOut",
+      "acceptance": "Check one second before and at orderedAt+86400. Retry opens at timeout, skip at failedAt+86400 even without markTimedOut. Test explicit callback failure separately. Skip spends no IMD and creates no version.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-11",
+      "mode": "browser-wallet",
+      "rule": "Late results and superseded attempts",
+      "source": "roundRequestId, requestRound, BuildResult, BuildFailed, BuildSkipped",
+      "acceptance": "Accept a valid late result before retry/skip even after timeout recording. Late failure preserves timeout clock. After retry/skip old results cannot advance UI. Reorg the receipt and check canonical reconciliation.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-12",
+      "mode": "browser-wallet",
+      "rule": "Retry job ID and payment",
+      "source": "originalParent, retry, Intake.priceOf, BuildOrdered",
+      "acceptance": "Verify blank parent repeats original, exact UUID bytes override one attempt, blank after override returns to original, malformed/rejected/stale-head or foreign payer cases fail visibly. Check full live price and pre/post-success ipfs variants.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-13",
+      "mode": "browser",
+      "rule": "Version arrows, real ordinal and historical CID",
+      "source": "BuildResult, BuildSkipped, VersionSaved, versionCid, Saved, lastVersionRound",
+      "acceptance": "Inject successes with skipped and unsnapshotted rounds between them. Display real ordinal and count, bound arrows, preserve selected history. Missing/unavailable snapshots show status without alias substitution. Later alias move and successor overtaking unsaved success cannot change saved historical URLs.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-14",
+      "mode": "browser",
+      "rule": "Cards and screenshot attribution",
+      "source": "CardMinted, cardOf, tokenURI, roundCid, pinned publication artifacts",
+      "acceptance": "Validate onchain SVG message before CID; after correct save verify ipfs://{CID}/cards/{ROUND}.png, delivered square screenshot, white and black outline, monospace changeme and version headers. Verify SVG remains for unsnapshotted rounds.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-15",
+      "mode": "browser-publication",
+      "rule": "Canonical frame URL validation",
+      "source": "versionCid, fixed made-by-chat alias, gateway delivery chain and shell CSP",
+      "acceptance": "Probe valid CID and live alias plus invalid CID, wrong host/port, credentials, path mutation, traversal, mixed or encoded inputs, look-alikes and redirects (including same-origin different CID). Verify only allowed documents render, invalid or unavailable views remain inside the shell.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-16",
+      "mode": "browser-publication",
+      "rule": "Sandbox, script support, pop-ups and navigation",
+      "source": "Actual iframe sandbox/permissions attributes, outer and inner HTTP CSP, browser network trace",
+      "acceptance": "With scripts running, verify top navigation, clicks targeting top/blank, popup, form, download, protocol handler, nested-frame and wallet attempts fail. Check timer and postMessage do not navigate or transact. Only deliberate shell same-tab link exits. Validate child resource confinement and test desktop Chromium, Firefox and Safari/mobile WebKit including same-frame destination attempts.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-17",
+      "mode": "publication",
+      "rule": "Two distinct static publications and content restrictions",
+      "source": "changeme.imd.site, made-by-chat.imd.site, ENS exact-node contenthash, prior/current saved CIDs",
+      "acceptance": "Record actual HTTP headers, reachable static output and exact names. Outer only has wallet/bar/chat. Inner changes requested content only and has no credential/signing UI or shell copy. Verify exact ENS node update, save timing and immutable retrieval before/after a successor.",
+      "status": "pending"
+    },
+    {
+      "id": "SITE-18",
+      "mode": "publication-service",
+      "rule": "Exact requests and contract-owned continuation",
+      "source": "Intake.Requested, emitted body bytes, /requests/check receipts, contract payer and service head",
+      "acceptance": "Validate every exact body variant including recovery and retries; preserve blockers. Before first success opens specify named made-by-chat, after success continue uses ipfs true. Paid integration is gated separately: prove genuine contract-owned continuation and deployed shell raw proof attachment only when independently authorized.",
+      "status": "pending"
+    }
+  ]
+}

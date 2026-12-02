@@ -1,0 +1,28 @@
+{
+  "reviewedCommit": "723bb76e9ddd66fb2a1097d40e949068c8e8d596",
+  "sourceHash": "45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7",
+  "reviewer": "IdentityMD site-handoff contributor",
+  "independent": true,
+  "checks": [
+    {"command": "Read E4 batch board and compare git rev-parse HEAD", "outcome": "Same reviewed commit and landed predecessors."},
+    {"command": "forge inspect --offline --use tools/solc/solc-linux-amd64-v0.8.28 src/Changeme.sol:Changeme abi --json in clean HEAD export and compare signatures", "outcome": "Exit 0. Export has recoverProof(bytes,uint256) while the compiled contract has recoverProof(bytes)."},
+    {"command": "sh tools/forge-test.sh in clean HEAD export", "outcome": "Exit 0. 272 passed, 0 failed, 0 skipped. Contract tests only."},
+    {"command": "cast keccak -- on both preserved website result files", "outcome": "Both commands exit 0. Raw IPFS file matches the receipt. The jobs API file differs."},
+    {"command": "Inspect fivewords HTML and stylesheet, map reviewed contract sources to acceptance matrix", "outcome": "Visual reference and source mapping recorded. All 18 browser/wallet/service/publication cases remain pending."}
+  ],
+  "findings": [
+    {
+      "id": "FINAL-SITE-01",
+      "severity": "high",
+      "location": "docs/FRONTEND.md; audit/e4/site/acceptance.json; release handoff docs/ABI.json",
+      "impact": "The reviewed tree cannot demonstrate a functioning outer shell, correctly priced wallet transactions, authenticated proof attachment, isolation of generated content or exact-name publication.",
+      "status": "open",
+      "reproduction": "Inspect the reviewed tree for the static shell and browser suite, compare the compiled recovery signature to the exported ABI, and execute the acceptance matrix once a release-matched shell and authorized deployment inputs exist.",
+      "evidence": [
+        "audit/LEDGER.md records the open finding. No shell implementation, deployment metadata or browser suite was delivered by this documentation-only target.",
+        "audit/e4/site/REPORT.md records the clean export test and raw proof fixture evidence.",
+        "audit/e4/site/acceptance.json records 18 pending browser, wallet and publication cases."
+      ]
+    }
+  ]
+}
