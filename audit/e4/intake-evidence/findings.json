@@ -1,0 +1,57 @@
+{
+  "reviewedCommit": "183f60ba8cee511c5163ad058d1a141c2dfce78a",
+  "sourceHash": "811385172aa89f875df95590d22c2068ba36100bb17849f71b29957155f42730",
+  "reviewer": "E4 Intake evidence reviewer",
+  "independent": true,
+  "checks": [
+    {
+      "command": "Sourcify v2 lookup for chain 1 Intake with fields=abi,sources,runtimeBytecode.onchainBytecode",
+      "outcome": "Match 55896583. Fresh ABI matched the checked-in ABI. Verified source and runtime digests recorded in REPORT.md."
+    },
+    {
+      "command": "Ethereum chain 1 eth_getCode and eth_call for callbackGas() and owner() at block 26539294",
+      "outcome": "7384 bytes, same decoded SHA-256 as Sourcify and embedded local runtime. Stipend 200000. Owner 0x047f606fd5b2baa5f5c6c4ab8958e45cb6b054b7."
+    },
+    {
+      "command": "sh tools/forge-test.sh --match-path 'test/{intake,audit-lifecycle,audit-recheck,rules-callbacks}/*.t.sol'",
+      "outcome": "Exit 0 with Forge 1.8.3, 122 passed, 0 failed, 0 skipped."
+    },
+    {
+      "command": "Recompute changeme-source-v1 using the algorithm in tools/README.md",
+      "outcome": "62 tracked blobs, digest matches sourceHash."
+    }
+  ],
+  "findings": [
+    {
+      "id": "LC-02",
+      "severity": "Low",
+      "location": "Sourcify src/Intake.sol:234-276,303-306; src/Changeme.sol:179-200,208-278",
+      "impact": "A committed completion can lose delivery permanently. The changeme round can time out despite work having completed, and retry requires a new request and payment.",
+      "status": "open (fixed Intake delivery dependency)",
+      "reproduction": [
+        "Run test_LC02_VerifiedIntakeDeliversColdResultAt150k and test_LC02_DeliversAtReducedStipendAndRetainsTimeoutFallback.",
+        "Run IntakeRealTest cases test_callbackRevert_isRecordedNotDelivered, test_onResult_deliveredOnceWithStipend and test_writerShortOnGas_reverts."
+      ],
+      "evidence": [
+        "Etched runtime delivers the tested 128-byte result at 150000. Mock test at 100000 loses delivery and rejects a second complete with AlreadyCompleted.",
+        "The Intake owner can lower callbackGas after ordering, with no floor. The verified ABI has no redelivery entry point or persisted result tuple. A reverting outer call rolls back the bit and is distinct from a committed completion with failed delivery."
+      ]
+    },
+    {
+      "id": "LC-04",
+      "severity": "Low",
+      "location": "Sourcify src/Intake.sol:60-65,234-276; src/Changeme.sol:208-234",
+      "impact": "An authorized writer's inconsistent success payload can settle the wrong live attempt once that attempt is completed without delivery. Changeme may advance and commit the unrelated hash as its proof anchor.",
+      "status": "open (concrete receiver effect conditional on writer-controlled payload)",
+      "reproduction": [
+        "Run test_RC_LC04FixRefusesUncompletedLive and test_RC_LC04ResidualAfterUndeliveredLiveCompletion using the existing mock-backed recheck suite.",
+        "Compare the verified success dispatch with the real-runtime test_onFailure_argsMustNameRequestAndStatus for the failure binding distinction."
+      ],
+      "evidence": [
+        "Intake stores the outer request ID's completion flag and logs the outer hash and URI. Success calldata passes through without binding any of those three fields.",
+        "A completion bit on the supplied ID is insufficient after undelivered completion. An authenticated per-request result commitment or service-side dispatch binding is required to establish the missing association. The writer still attests to the underlying work."
+      ]
+    }
+  ],
+  "unresolved": ["LC-02", "LC-04"]
+}
