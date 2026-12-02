@@ -1,0 +1,15 @@
+# Foundry build output and caches
+out/
+cache/
+broadcast/
+
+# Node
+node_modules/
+
+# Local scratch
+test/scratch/
+.env
+
+# The static site export is tracked.
+!dist/
+!dist/**
