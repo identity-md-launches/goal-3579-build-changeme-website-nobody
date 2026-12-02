@@ -1,0 +1,21 @@
+{
+  "reviewedCommit": "4ebe7bd1418618c1dfaf6b66790f82bb8b20a45d",
+  "sourceHash": "7fe773c8a33a07c13466387e513fc1dc92a5919a7d15b96f2464fda859f7f525",
+  "reviewer": "Codex, independent audit worker (not an implementation author)",
+  "independent": true,
+  "checks": [
+    {
+      "command": "sh tools/forge-test.sh",
+      "outcome": "PASS: forge-test reported 237 passed, 0 failed, 0 skipped. Relevant coverage includes test/rules-add/ChangemeAdd.t.sol exact ceiling, maximum quote, price increase/decrease, early push, fifth message, allowance, and rollback cases; test/rules-hostile/ChangemeHostile.t.sol payment conservation fuzz case; plus full repository integration tests."
+    },
+    {
+      "command": "Manual source review of src/Changeme.sol, src/intake/IIntake.sol, src/body/OrderBody.sol, src/proof/ResultProof.sol, src/cards/ChangemeCards.sol, src/version/VersionCids.sol, and src/version/CidCodec.sol at reviewedCommit",
+      "outcome": "PASS: traced add, current-price top-up, retry, exact approval, Intake pull, state rollback, callback and transfer interaction. No accounting or payment-safety finding identified under the fixed-service assumptions below."
+    },
+    {
+      "command": "node tools/check-audit.mjs audit/money/findings.json",
+      "outcome": "PASS: Audit evidence structure valid (3 checks, 0 findings)."
+    }
+  ],
+  "findings": []
+}
