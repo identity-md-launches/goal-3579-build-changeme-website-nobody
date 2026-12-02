@@ -71,12 +71,22 @@ contract AuditLifecycleTest is Test {
         _recoverAfterBadProof(big, abi.encodeWithSelector(ResultProof.ProofTooLarge.selector, big.length));
     }
 
-    function test_LC01_UnavailableResultCanRecover() public {
+    // RC-01 repair (audit/followup): recovery is bound to the hashed result.json, so a result whose
+    // bytes nobody can supply can no longer be recovered with a chosen job id.
+    function test_LC01_UnavailableResultNeedsTheHashedBytes() public {
         _result(_add(address(0x1001), "build a page", true, ""), keccak256(GOOD_PROOF), "ipfs://site");
         _add(address(0x1001), "more blue", false, "");
         vm.warp(game.proofRecoveryAt());
+        vm.expectRevert(Changeme.InvalidProof.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(bytes(JOB_A));
+        game.recoverProof("", 0);
+        bytes memory forged = bytes.concat('{"status":"done","jobId":"', bytes(JOB_A), '" }');
+        vm.expectRevert(Changeme.InvalidProof.selector);
+        vm.prank(address(0x1001));
+        game.recoverProof(forged, _at(forged, JOB_A));
+        assertEq(game.roundRequestId(2), bytes32(0));
+        vm.prank(address(0x1001));
+        game.recoverProof(GOOD_PROOF, _at(GOOD_PROOF, JOB_A));
         assertEq(game.originalParent(2), bytes(JOB_A));
         assertTrue(game.roundRequestId(2) != 0);
         assertEq(imd.balanceOf(PAYEE), OPEN_PRICE + CONTINUE_PRICE);
@@ -90,7 +100,7 @@ contract AuditLifecycleTest is Test {
         assertEq(game.originalParent(2), bytes(JOB_A));
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(bytes(JOB_B));
+        game.recoverProof(GOOD_PROOF, _at(GOOD_PROOF, JOB_A));
     }
 
     function _recoverAfterBadProof(bytes memory resultJson, bytes memory expectedError) private {
@@ -118,14 +128,17 @@ contract AuditLifecycleTest is Test {
         vm.warp(availableAt - 1);
         vm.expectRevert(Changeme.TooEarly.selector);
         vm.prank(address(0x2000));
-        game.recoverProof(bytes(JOB_A));
+        game.recoverProof(resultJson, _at(resultJson, JOB_A));
         vm.warp(availableAt);
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(fifth);
-        game.recoverProof(bytes(JOB_A));
-        vm.expectRevert(OrderBody.InvalidParent.selector);
+        game.recoverProof(resultJson, _at(resultJson, JOB_A));
+        vm.expectRevert(Changeme.InvalidProof.selector);
         vm.prank(address(0x2000));
-        game.recoverProof("");
+        game.recoverProof("", 0);
+        vm.expectRevert(Changeme.InvalidProof.selector);
+        vm.prank(address(0x2000));
+        game.recoverProof(resultJson, _at(resultJson, JOB_A) + 1);
         vm.expectRevert(Changeme.NotFailed.selector);
         vm.prank(fifth);
         game.retry("");
@@ -135,7 +148,7 @@ contract AuditLifecycleTest is Test {
         uint256 balance = imd.balanceOf(address(0x2000));
         vm.recordLogs();
         vm.prank(address(0x2000));
-        game.recoverProof(bytes(JOB_A));
+        game.recoverProof(resultJson, _at(resultJson, JOB_A));
         bytes memory body = _lastRequestBody();
         // Exact input bytes checked in audit/repairs/recovery.input.json.
         assertEq(keccak256(body), 0x2a6ccc6ffec069e299d683e5436c70d684a027ba71848a519480f51cfae8fd9f);
@@ -453,6 +466,19 @@ contract AuditLifecycleTest is Test {
             }
         }
         assertTrue(body.length != 0, "Requested emitted");
+    }
+
+    /// @dev Offset of the first occurrence of `needle` in `hay`.
+    function _at(bytes memory hay, string memory needle) private pure returns (uint256) {
+        bytes memory n = bytes(needle);
+        for (uint256 i = 0; i + n.length <= hay.length; ++i) {
+            bool same = true;
+            for (uint256 j = 0; j < n.length && same; ++j) {
+                same = hay[i + j] == n[j];
+            }
+            if (same) return i;
+        }
+        revert("needle not found");
     }
 
     function _fill(uint256 n) private pure returns (bytes memory out) {

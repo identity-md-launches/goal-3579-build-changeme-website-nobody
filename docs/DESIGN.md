@@ -43,13 +43,15 @@ rejects an unexpected proof.
 
 After a success, `proofRecoveryAt()` reports the opening time for recovery on an unordered round
 with at least one message. One day after the latest recorded contribution, any wallet that
-submitted a message in that round may call `recoverProof(jobId)`. It orders the existing
-messages with the supplied 36-byte job ID as a continuation, using those contributions and
-charging the caller the difference to the current continuation price. This first order sets the
-round's original parent so empty retries can repeat it. Regular proof-based fifth adds and pushes
-remain available until one transaction orders the round. Proof usability cannot be determined
-onchain from a hash, so recovery authorization relies on a paid contribution and the waiting
-period. A contributor can choose the recovery parent once the window opens.
+submitted a message in that round may call `recoverProof(proof, at)`. It orders the existing
+messages as a continuation, using those contributions and charging the caller the difference to
+the current continuation price. The parent is taken from the hashed result itself: `proof` must
+hash to the last success's `resultHash`, and `at` must point to a 36-byte UUID member value
+(`":"<id>"`, offset at least 9). When the proof has any compact `"jobId":"` member the value must
+be one of them, so a usable proof always yields the same parent as a normal order and no caller
+can name a job outside the result (RC-01). This first order sets the round's original parent so
+empty retries can repeat it. Regular proof-based fifth adds and pushes remain available until one
+transaction orders the round. A result whose raw bytes nobody can supply cannot be recovered.
 
 `retry("")` repeats the round's original order. A nonempty `retry(jobId)` must be a 36-byte
 UUID and sets a parent for that attempt. A retry override lives in the request and its events.

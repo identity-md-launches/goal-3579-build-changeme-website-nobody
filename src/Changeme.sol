@@ -127,16 +127,47 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         emit MessageAdded(round, slot, msg.sender, message, due);
     }
 
-    /// @notice A contributor can order the collected messages if the previous proof is unusable.
-    /// @dev Normal proof-based orders stay available until this call succeeds. The caller covers
-    /// only the missing portion of the initial price. This sets the round's original order.
-    function recoverProof(bytes calldata parent) external nonReentrant {
+    /// @notice A contributor can order the collected messages if the previous proof does not parse.
+    /// @dev `proof` must still be the raw result.json whose keccak-256 is the last success's
+    /// resultHash. The parent is the 36-byte string value starting at offset `at` (at least 9),
+    /// framed as a member value (`":"<id>"`). If the proof has any compact `"jobId":"` member, the
+    /// value must be one of those. Any failed binding reverts `InvalidProof`. Normal proof-based orders stay available until this call succeeds. The
+    /// caller covers only the missing portion of the initial price. This sets the round's
+    /// original order.
+    function recoverProof(bytes calldata proof, uint256 at) external nonReentrant {
         uint256 round = currentRound();
         Round storage r = _rounds[round];
         uint256 availableAt = proofRecoveryAt();
         if (availableAt == 0 || !r.submitted[msg.sender]) revert ProofRecoveryUnavailable();
         if (block.timestamp < availableAt) revert TooEarly();
-        if (parent.length != 36) revert OrderBody.InvalidParent();
+        bytes32 expected = _rounds[lastSuccessfulRound()].resultHash;
+        bytes memory parent;
+        bool ok;
+        assembly ("memory-safe") {
+            parent := mload(0x40)
+            let len := proof.length
+            calldatacopy(parent, proof.offset, len)
+            let p := add(proof.offset, at)
+            // 9 <= at and at + 37 <= length (at < length, so the sum cannot wrap), the bytes hash
+            // to the stored result, and the value is framed as `":"<36 bytes>"`.
+            ok := and(and(gt(at, 8), lt(at, len)), iszero(gt(add(at, 37), len)))
+            ok := and(ok, eq(keccak256(parent, len), expected))
+            ok := and(ok, eq(shr(232, calldataload(sub(p, 3))), 0x223a22))
+            ok := and(ok, eq(shr(248, calldataload(add(p, 36))), 0x22))
+            // A value that is not a `"jobId":"` member is refused when the proof has any.
+            if and(ok, iszero(eq(shr(184, calldataload(sub(p, 9))), 0x226a6f624964223a22))) {
+                for { let q := proof.offset } iszero(gt(add(q, 9), add(proof.offset, len))) { q := add(q, 1) } {
+                    if eq(shr(184, calldataload(q)), 0x226a6f624964223a22) {
+                        ok := 0
+                        break
+                    }
+                }
+            }
+            mstore(parent, 36)
+            calldatacopy(add(parent, 32), p, 36)
+            mstore(0x40, add(parent, 68))
+        }
+        if (!ok) revert InvalidProof();
         _order(round, parent, false);
     }
 

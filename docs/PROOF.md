@@ -38,6 +38,13 @@ hash and leaves parsing to the order transaction.
   `build-website` result is still open. See [repair evidence](../audit/repairs/REPORT.md).
 - A result with a different spelling such as `job_id` or `"job\u0049d"` can fail with
   `JobIdMissing`. Conflicting IDs and oversized proofs have their own errors.
-- With a missing or unusable proof, a paid contributor can order the collected messages through
-  `recoverProof(jobId)` one day after the latest contribution. The ordinary order still requires
+- With a proof the strict parser rejects, a paid contributor can order the collected messages
+  through `recoverProof(proof, at)` one day after the latest contribution. `proof` must still be
+  the raw result.json whose keccak-256 equals the stored `resultHash`. `at` is the offset of a
+  36-byte UUID string value framed as `":"<id>"` (offset at least 9). If the proof contains any
+  compact `"jobId":"` member, the value must be one of those members. A wrong hash, a bad frame
+  or a non-jobId value reverts `InvalidProof`. Recovery therefore cannot choose a foreign job id
+  (RC-01, see [follow-up](../audit/followup/REPORT.md)). A result whose bytes nobody can supply,
+  or one whose only `jobId` is written with whitespace (`"jobId": "…"`), cannot be recovered.
+  Copy, hash and scan cost about 100 gas per proof byte. The ordinary order still requires
   verification of the full raw proof. See [round engine](DESIGN.md#proofs-and-retry-parents).

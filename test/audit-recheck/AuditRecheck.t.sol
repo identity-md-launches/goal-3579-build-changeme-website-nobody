@@ -46,10 +46,12 @@ contract AuditRecheckTest is Test {
         game = new Changeme();
     }
 
-    // RC-01: with a usable proof for the last success, one contributor can still, after one
-    // quiet day, order the round from an arbitrary foreign job id, and that id is stored as
-    // the round's original parent so an empty retry repeats it.
-    function test_RC01_RecoveryOverridesUsableProofAndIsStored() public {
+    // RC-01 (reproduced here by the recheck, repaired in audit/followup): with a usable proof for
+    // the last success, one contributor could order the round from an arbitrary foreign job id
+    // after one quiet day. Recovery is now bound to the hashed result.json, so the foreign id is
+    // refused and the only parent the solo contributor can order from is the proof's jobId,
+    // which an empty retry repeats.
+    function test_RC01_RecoveryParentIsBoundToTheHashedProof() public {
         _result(_add(address(0x1001), "build a page", true, ""), keccak256(GOOD_PROOF), "ipfs://site");
         assertEq(game.lastSuccessfulRound(), 1);
 
@@ -57,14 +59,20 @@ contract AuditRecheckTest is Test {
         _add(solo, "more blue", false, "");
         vm.warp(game.proofRecoveryAt());
 
+        bytes memory foreign = bytes.concat('{"status":"done","jobId":"', bytes(JOB_B), '"}');
+        vm.expectRevert(Changeme.InvalidProof.selector);
+        vm.prank(solo);
+        game.recoverProof(foreign, 26);
+        assertEq(game.roundRequestId(2), bytes32(0));
+
         uint256 before = imd.balanceOf(solo);
         vm.recordLogs();
         vm.prank(solo);
-        game.recoverProof(bytes(JOB_B));
+        game.recoverProof(GOOD_PROOF, 26);
         bytes memory body = _lastRequestBody();
-        assertTrue(_contains(body, bytes.concat('"parentJobId":"', bytes(JOB_B), '"')));
-        assertFalse(_contains(body, bytes(JOB_A)));
-        assertEq(game.originalParent(2), bytes(JOB_B));
+        assertTrue(_contains(body, bytes.concat('"parentJobId":"', bytes(JOB_A), '"')));
+        assertFalse(_contains(body, bytes(JOB_B)));
+        assertEq(game.originalParent(2), bytes(JOB_A));
         // The solo contributor paid the whole continuation price over two calls.
         assertEq(before - imd.balanceOf(solo) + CONTINUE_PRICE / 5, CONTINUE_PRICE);
 
@@ -83,24 +91,24 @@ contract AuditRecheckTest is Test {
         vm.warp(block.timestamp + 10 days);
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(bytes(JOB_A));
+        game.recoverProof(GOOD_PROOF, 26);
 
         bytes32 id = _add(address(0x1002), "go", true, "");
         // Pending round.
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(bytes(JOB_A));
+        game.recoverProof(GOOD_PROOF, 26);
         // Failed round.
         _failure(id, IntakeConfig.STATUS_FAILED, "x");
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(bytes(JOB_A));
+        game.recoverProof(GOOD_PROOF, 26);
         // After skip the new round has no contributors.
         vm.warp(block.timestamp + 1 days);
         game.skip();
         vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
         vm.prank(address(0x1001));
-        game.recoverProof(bytes(JOB_A));
+        game.recoverProof(GOOD_PROOF, 26);
     }
 
     // LC-04 residual: once the live request is completed but undelivered, a completion of a
