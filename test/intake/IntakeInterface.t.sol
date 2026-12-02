@@ -56,9 +56,7 @@ contract IntakeInterfaceTest is Test {
         assertEq(IntakeConfig.ACTION_JOB_OPEN, bytes32(bytes.concat(bytes("job.open@job-1"), new bytes(18))));
         assertEq(IntakeConfig.ACTION_JOB_OPEN, 0x6a6f622e6f70656e406a6f622d31000000000000000000000000000000000000);
         assertEq(IntakeConfig.ACTION_JOB_CONTINUE, bytes32(bytes.concat(bytes("job.continue@job-1"), new bytes(14))));
-        assertEq(
-            IntakeConfig.ACTION_JOB_CONTINUE, 0x6a6f622e636f6e74696e7565406a6f622d310000000000000000000000000000
-        );
+        assertEq(IntakeConfig.ACTION_JOB_CONTINUE, 0x6a6f622e636f6e74696e7565406a6f622d310000000000000000000000000000);
     }
 
     function test_embeddedRuntime_isMainnetCode() public pure {

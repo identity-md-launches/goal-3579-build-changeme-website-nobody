@@ -34,7 +34,9 @@ contract CidCodecTest is Test {
 
     function _rep(bytes1 b, uint256 n) internal pure returns (bytes memory out) {
         out = new bytes(n);
-        for (uint256 i = 0; i < n; ++i) out[i] = b;
+        for (uint256 i = 0; i < n; ++i) {
+            out[i] = b;
+        }
     }
 
     // ---------------------------------------------------------------- supported encodings

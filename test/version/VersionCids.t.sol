@@ -150,7 +150,9 @@ contract VersionCidsTest is Test {
 
     function test_Read_Sha512FitsBudget() public {
         bytes memory c = hex"01701340";
-        for (uint256 i = 0; i < 64; ++i) c = bytes.concat(c, hex"cd");
+        for (uint256 i = 0; i < 64; ++i) {
+            c = bytes.concat(c, hex"cd");
+        }
         _setHash(bytes.concat(hex"e301", c));
         (bool ok, bytes memory cid) = v.read();
         assertTrue(ok);
@@ -218,7 +220,9 @@ contract VersionCidsTest is Test {
 
     function test_Read_OversizedContenthashRefused() public {
         bytes memory h = hex"e301017012";
-        for (uint256 i = 0; i < 160; ++i) h = bytes.concat(h, hex"29");
+        for (uint256 i = 0; i < 160; ++i) {
+            h = bytes.concat(h, hex"29");
+        }
         _setHash(h);
         (bool ok,) = v.read();
         assertFalse(ok);

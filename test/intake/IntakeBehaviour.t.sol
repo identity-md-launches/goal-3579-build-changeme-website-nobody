@@ -24,12 +24,8 @@ contract IntakeRealTest is IntakeBehaviour {
     }
 
     function test_real_storageLayoutMatchesSource() public view {
-        assertEq(
-            vm.load(address(intake), bytes32(IntakeMainnetCode.SLOT_PAY_TO)), bytes32(uint256(uint160(payTo)))
-        );
-        assertEq(
-            vm.load(address(intake), bytes32(IntakeMainnetCode.SLOT_WRITER)), bytes32(uint256(uint160(writer)))
-        );
+        assertEq(vm.load(address(intake), bytes32(IntakeMainnetCode.SLOT_PAY_TO)), bytes32(uint256(uint160(payTo))));
+        assertEq(vm.load(address(intake), bytes32(IntakeMainnetCode.SLOT_WRITER)), bytes32(uint256(uint160(writer))));
         assertEq(
             uint256(vm.load(address(intake), bytes32(IntakeMainnetCode.SLOT_SIGNER_AND_CALLBACK_GAS))) >> 160,
             IntakeConfig.CALLBACK_GAS

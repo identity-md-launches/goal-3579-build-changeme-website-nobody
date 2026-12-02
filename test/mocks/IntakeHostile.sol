@@ -125,8 +125,11 @@ contract JobCallbackRecorder is IIntakeJobCallbacks {
                 reentryError = err;
             }
         } else if (mode == Mode.ReenterRequest) {
-            try intake.request(reenterAction, "x", IIntake.Callback(address(0), bytes4(0)), reenterAsset, reenterAmount)
-            returns (bytes32) {
+            try intake.request(
+                reenterAction, "x", IIntake.Callback(address(0), bytes4(0)), reenterAsset, reenterAmount
+            ) returns (
+                bytes32
+            ) {
                 reentrySucceeded = true;
             } catch (bytes memory err) {
                 reentryError = err;

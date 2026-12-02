@@ -307,7 +307,9 @@ abstract contract IntakeBehaviour is Test {
         bytes32 id = _order(OPEN, PRICE);
         vm.prank(writer);
         (bool ok, bytes memory err) = address(intake).call{gas: 150_000}(
-            abi.encodeCall(IIntake.complete, (id, 0, bytes32(uint256(1)), "u", abi.encode(id, bytes32(uint256(1)), "u")))
+            abi.encodeCall(
+                IIntake.complete, (id, 0, bytes32(uint256(1)), "u", abi.encode(id, bytes32(uint256(1)), "u"))
+            )
         );
         assertFalse(ok);
         assertEq(bytes4(err), IIntake.CallbackGasShort.selector);
@@ -372,9 +374,8 @@ abstract contract IntakeBehaviour is Test {
         address eoa = makeAddr("eoa");
         vm.startPrank(payer);
         imd.approve(address(intake), PRICE);
-        bytes32 id = intake.requestWithFailure(
-            OPEN, "{}", IIntake.Callback(eoa, ON_RESULT), ON_FAILURE, address(imd), PRICE
-        );
+        bytes32 id =
+            intake.requestWithFailure(OPEN, "{}", IIntake.Callback(eoa, ON_RESULT), ON_FAILURE, address(imd), PRICE);
         vm.stopPrank();
         vm.expectEmit(true, false, false, true, address(intake));
         emit IIntake.Completed(id, 0, bytes32(uint256(1)), "", false);

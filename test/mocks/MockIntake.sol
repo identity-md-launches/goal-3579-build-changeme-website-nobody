@@ -71,7 +71,9 @@ contract MockIntake is IIntake {
         address asset,
         uint256 amount
     ) external payable returns (bytes32 requestId) {
-        if (onFailure != bytes4(0) && callback.target == address(0)) revert FailureHookWithoutTarget();
+        if (onFailure != bytes4(0) && callback.target == address(0)) {
+            revert FailureHookWithoutTarget();
+        }
         requestId = _request(action, body, callback, onFailure, asset, amount);
     }
 
