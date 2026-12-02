@@ -97,36 +97,25 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         uint256 slot = r.messages.length;
         _mintCard(msg.sender, round, slot, message);
         emit MessageAdded(round, slot, msg.sender, message, due);
-        if (slot == 5 || push) _order(round, proof, new bytes(0), false, false);
+        if (slot == 5 || push) _order(round, proof, new bytes(0), false);
         else if (proof.length != 0) revert InvalidProof();
     }
 
     function retry(bytes calldata parent) external nonReentrant {
         uint256 round = currentRound();
         Round storage r = _rounds[round];
-        if (!r.failed || r.pending) revert NotFailed();
-        bytes memory p;
-        bool explicitParent = parent.length != 0;
-        if (!explicitParent) {
-            p = _originalParent[round];
-        } else {
-            if (parent.length == 36) {
-                p = parent;
-            } else {
-                bytes32 expected = lastSuccessfulRound() == 0 ? r.resultHash : _rounds[lastSuccessfulRound()].resultHash;
-                p = ResultProof.verifyAndExtract(parent, expected);
-            }
-        }
-        uint256 price = INTAKE.priceOf(_action(p), address(IMD));
-        if (price == 0) revert RetryPriceZero();
-        _take(price);
-        r.failed = false;
-        _order(round, bytes(""), p, true, explicitParent);
+        _recordTimeout(round, r);
+        if (!r.failed) revert NotFailed();
+        if (parent.length != 0 && parent.length != 36) revert OrderBody.InvalidParent();
+        bytes memory retryParent = parent;
+        if (parent.length == 0) retryParent = _originalParent[round];
+        _order(round, bytes(""), retryParent, true);
     }
 
     function skip() external nonReentrant {
         uint256 round = currentRound();
         Round storage r = _rounds[round];
+        _recordTimeout(round, r);
         if (!r.failed) revert NotFailed();
         if (block.timestamp < uint256(r.failedAt) + TIMEOUT) revert TooEarly();
         r.failed = false;
@@ -180,7 +169,7 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
 
     /// @dev Marks the round failed. A late failure after a timeout keeps the timeout's clock for skip.
     function _fail(Round storage r, uint8 status, bytes32 reason) private {
-        if (!r.failed) r.failedAt = uint64(block.timestamp);
+        if (!r.failed) r.failedAt = uint64(_hasTimedOut(r) ? uint256(r.orderedAt) + TIMEOUT : block.timestamp);
         r.pending = false;
         r.failed = true;
         r.failStatus = status;
@@ -190,12 +179,21 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
     function markTimedOut() external {
         uint256 round = currentRound();
         Round storage r = _rounds[round];
-        if (!r.pending || block.timestamp < uint256(r.orderedAt) + TIMEOUT) revert TooEarly();
-        _fail(r, IntakeConfig.STATUS_FAILED, bytes32(0));
-        emit BuildFailed(round, r.requestId, IntakeConfig.STATUS_FAILED, bytes32(0), r.failedAt);
+        if (!_recordTimeout(round, r)) revert TooEarly();
     }
 
-    function _order(uint256 round, bytes memory proof, bytes memory parent, bool isRetry, bool explicitParent) private {
+    function _hasTimedOut(Round storage r) private view returns (bool) {
+        return r.pending && block.timestamp >= uint256(r.orderedAt) + TIMEOUT;
+    }
+
+    function _recordTimeout(uint256 round, Round storage r) private returns (bool) {
+        if (!_hasTimedOut(r)) return false;
+        _fail(r, IntakeConfig.STATUS_FAILED, bytes32(0));
+        emit BuildFailed(round, r.requestId, IntakeConfig.STATUS_FAILED, bytes32(0), r.failedAt);
+        return true;
+    }
+
+    function _order(uint256 round, bytes memory proof, bytes memory parent, bool isRetry) private {
         Round storage r = _rounds[round];
         if (proof.length != 0) {
             bytes32 proofHash = lastSuccessfulRound() == 0 ? r.resultHash : _rounds[lastSuccessfulRound()].resultHash;
@@ -205,7 +203,8 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         (bytes32 action, bytes memory body) = OrderBody.encode(round, r.messages, lastSuccessfulRound() != 0, parent);
         uint256 price = INTAKE.priceOf(action, address(IMD));
         if (price == 0) revert RetryPriceZero();
-        if (!isRetry && r.contributed < price) _take(price - r.contributed);
+        if (isRetry) _take(price);
+        else if (r.contributed < price) _take(price - r.contributed);
         if (!IMD.approve(address(INTAKE), price)) revert TransferFailed();
         _saveVersionCid(lastSuccessfulRound());
         bytes4 okSelector = IIntakeJobCallbacks.onResult.selector;
@@ -224,14 +223,8 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         r.answered = false;
         knownRequest[id] = true;
         requestRound[id] = round;
-        if (!explicitParent) _originalParent[round] = parent;
+        if (!isRetry) _originalParent[round] = parent;
         emit BuildOrdered(round, id, price, parent);
-    }
-
-    function _action(bytes memory parent) private view returns (bytes32) {
-        return parent.length == 0 && lastSuccessfulRound() == 0
-            ? IntakeConfig.ACTION_JOB_OPEN
-            : IntakeConfig.ACTION_JOB_CONTINUE;
     }
 
     function _take(uint256 amount) private {
@@ -273,15 +266,16 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         )
     {
         Round storage r = _rounds[round];
+        bool timedOut = _hasTimedOut(r);
         return (
             r.messages.length,
             r.contributed,
             r.requestId,
             r.resultHash,
             r.orderedAt,
-            r.failedAt,
-            r.pending,
-            r.failed,
+            timedOut ? uint256(r.orderedAt) + TIMEOUT : r.failedAt,
+            r.pending && !timedOut,
+            r.failed || timedOut,
             r.succeeded,
             r.uri
         );
@@ -290,6 +284,7 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
     /// @notice Status and reason of the round's last failure (0, 0 if it never failed).
     function roundFailure(uint256 round) external view returns (uint8 status, bytes32 reason, bool answered) {
         Round storage r = _rounds[round];
+        if (_hasTimedOut(r)) return (IntakeConfig.STATUS_FAILED, bytes32(0), false);
         return (r.failStatus, r.failReason, r.answered);
     }
 
