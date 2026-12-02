@@ -1,0 +1,126 @@
+{
+  "reviewedCommit": "10dba94ca842e283284bfc1685a60e59b873b7f8",
+  "sourceHash": "45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7",
+  "reviewer": "IdentityMD review-money contributor",
+  "independent": true,
+  "independence": "Separate batch target and session from the landed implementation and repairs. This session contributed only audit evidence and tests. Shared Git authorship metadata does not establish individual identities.",
+  "checks": [
+    {
+      "command": "Recompute changeme-source-v1 at reviewedCommit and compare worktree blobs",
+      "outcome": "62 entries matched the checkout. Digest matches sourceHash."
+    },
+    {
+      "command": "sh tools/forge-test.sh",
+      "outcome": "Exit 0. 275 passed, 0 failed, 0 skipped. Includes focused recovery/retry/transfer regressions, known defect observations and runtime limit test."
+    },
+    {
+      "command": "forge build --offline --use tools/solc/solc-linux-amd64-v0.8.28 --sizes --skip test",
+      "outcome": "Exit 0 with lint warnings. Changeme runtime 24,528 B with 48 B spare. Initcode 25,004 B with 24,148 B spare."
+    },
+    {
+      "command": "Inspect ABI and count bytecode from out/Changeme.sol/Changeme.json with Node",
+      "outcome": "Zero-argument constructor, no privileged setter or upgrade surface. Runtime and initcode counts matched the size build."
+    },
+    {
+      "command": "forge fmt --check test/audit-e4-money/ChangemeMoney.t.sol",
+      "outcome": "Exit 0."
+    },
+    {
+      "command": "git diff --check",
+      "outcome": "Exit 0."
+    }
+  ],
+  "findings": [
+    {
+      "id": "LC-01",
+      "severity": "High",
+      "location": "src/Changeme.sol:91-158,161-170; src/proof/ResultProof.sol:11-13,32-40,69-73",
+      "impact": "Later paid contributions can remain stranded in an unordered round when the authenticated previous result is unavailable or cannot be parsed within the contract's limits.",
+      "status": "open",
+      "reproduction": "Existing LC-01 lifecycle fixtures cover unavailable, missing, conflicting and over-limit proof outcomes. Both normal ordering and delayed recovery require a valid hash-bound proof.",
+      "evidence": [
+        "test/audit-lifecycle/AuditLifecycle.t.sol",
+        "audit/e4/proof-repair/REPORT.md"
+      ]
+    },
+    {
+      "id": "LC-02",
+      "severity": "Low",
+      "location": "src/Changeme.sol:179-246; fixed Intake callback delivery",
+      "impact": "A paid build can complete without delivery to Changeme. The previous outcome remains unrecoverable and another attempt charges the current full price.",
+      "status": "open",
+      "reproduction": "Archived callback evidence records completed-but-undelivered outcomes and the absence of an authenticated replay path.",
+      "evidence": [
+        "test/intake/IntakeBehaviour.t.sol",
+        "audit/e4/intake-evidence/REPORT.md",
+        "audit/e4/callback-repair/REPORT.md"
+      ]
+    },
+    {
+      "id": "LC-04",
+      "severity": "Low",
+      "location": "src/Changeme.sol:179-205; fixed Intake success payload",
+      "impact": "An incorrectly associated result hash can advance the round and prevent legitimate next-round proof from authenticating.",
+      "status": "open",
+      "reproduction": "Existing audit recheck records the mismatch under Intake's unbound success payload semantics.",
+      "evidence": [
+        "test/audit-recheck/AuditRecheck.t.sol",
+        "audit/e4/callback-repair/REPORT.md"
+      ]
+    },
+    {
+      "id": "LC-08",
+      "severity": "Informational",
+      "location": "src/Changeme.sol:150-158; src/body/OrderBody.sol:38-45",
+      "impact": "The specified pre-success named IPFS mode is incompatible with at least one hosted continuation parent. Paid override viability depends on compatible and authorized parents.",
+      "status": "open",
+      "reproduction": "Compare the archived hosted-parent request and unpaid checker response for the pre-success override.",
+      "evidence": [
+        "audit/e4/publication-repair/REPORT.md",
+        "audit/e4/publication-repair/evidence/request-checks.json"
+      ]
+    },
+    {
+      "id": "LC-10",
+      "severity": "Medium",
+      "location": "src/Changeme.sol:104-110,137-143; deployed client and Intake continuation integration",
+      "impact": "Paid contract-owned continuation and client delivery of the exact raw proof remain unverified despite the archived authentic website receipt.",
+      "status": "open",
+      "reproduction": "Verify the landed website fixture and receipt and inspect the remaining integration evidence gaps.",
+      "evidence": [
+        "audit/e4/website-evidence/REPORT.md",
+        "audit/e4/site/REPORT.md"
+      ]
+    },
+    {
+      "id": "CONFORMANCE-001",
+      "severity": "Medium",
+      "location": "src/Changeme.sol:173-176,262-266; src/version/VersionCids.sol:121-135",
+      "impact": "An unsaved version overtaken by ordering can permanently end CID capture. Affected paid cards stay on SVG and exact-name live publication remains unverified.",
+      "status": "open",
+      "reproduction": "Review the delayed-publication and reverted-order snapshot cases in the hostile suite.",
+      "evidence": [
+        "test/rules-hostile/ChangemeHostile.t.sol",
+        "audit/e4/publication-repair/REPORT.md"
+      ]
+    },
+    {
+      "id": "FINAL-SITE-01",
+      "severity": "High",
+      "location": "docs/FRONTEND.md; docs/ABI.json; deployed wallet and proof flow",
+      "impact": "The integrated checkout does not demonstrate an operational site that requests the correct user approval and attaches authenticated proof.",
+      "status": "open",
+      "reproduction": "Compare the compiled recoverProof(bytes) with the archived ABI and review the site acceptance matrix.",
+      "evidence": [
+        "audit/e4/site/REPORT.md",
+        "audit/e4/site/acceptance.json"
+      ]
+    }
+  ],
+  "resolvedInReview": [
+    {
+      "id": "RC-01",
+      "evidence": "Normal and delayed ordering share ResultProof.verifyAndExtract. Semantic proof and delayed-payment regressions passed. LC-01 remains open."
+    }
+  ]
+}
