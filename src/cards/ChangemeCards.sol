@@ -125,10 +125,10 @@ abstract contract ChangemeCards is ERC721 {
         string memory lines;
         uint256 y = 230;
         for (uint256 i = 0; i < m.length; i += 20) {
-            uint256 end = i + 20 > m.length ? m.length : i + 20;
-            bytes memory part = new bytes(end - i);
-            for (uint256 j = i; j < end; j++) {
-                part[j - i] = m[j];
+            uint256 width = m.length - i > 20 ? 20 : m.length - i;
+            bytes memory part = new bytes(width);
+            assembly ("memory-safe") {
+                mcopy(add(part, 32), add(add(m, 32), i), width)
             }
             lines = string.concat(
                 lines, '<text x="40" y="', y.toString(), '" font-size="28">', _escape(string(part), true), "</text>"
@@ -153,18 +153,34 @@ abstract contract ChangemeCards is ERC721 {
     ///      the engine's charset (a-z 0-9 space . , ! ? -) needs no escaping.
     function _escape(string memory s, bool xml) internal pure returns (string memory) {
         bytes memory b = bytes(s);
-        bytes memory out;
-        for (uint256 i = 0; i < b.length; i++) {
+        // Longest escape is six bytes. The extra space allows a word write even for
+        // the last replacement. Set the logical length to the bytes actually written.
+        bytes memory out = new bytes(b.length * 6 + 31);
+        uint256 length;
+        for (uint256 i = 0; i < b.length; ++i) {
             bytes1 ch = b[i];
-            if (xml && ch == "<") out = bytes.concat(out, "&lt;");
-            else if (xml && ch == ">") out = bytes.concat(out, "&gt;");
-            else if (xml && ch == "&") out = bytes.concat(out, "&amp;");
-            else if (xml && ch == '"') out = bytes.concat(out, "&quot;");
-            else if (xml && ch == "'") out = bytes.concat(out, "&#39;");
-            else if (!xml && ch == '"') out = bytes.concat(out, '\\"');
-            else if (!xml && ch == "\\") out = bytes.concat(out, "\\\\");
-            else if (uint8(ch) < 0x20) out = bytes.concat(out, xml ? bytes(" ") : bytes("?"));
-            else out = bytes.concat(out, ch);
+            bytes6 replacement = bytes6(ch);
+            uint256 width = 1;
+            if (uint8(ch) < 0x20) {
+                replacement = xml ? bytes6(" ") : bytes6("?");
+            } else if (xml) {
+                if (ch == "<") (replacement, width) = (bytes6("&lt;"), 4);
+                else if (ch == ">") (replacement, width) = (bytes6("&gt;"), 4);
+                else if (ch == "&") (replacement, width) = (bytes6("&amp;"), 5);
+                else if (ch == '"') (replacement, width) = (bytes6("&quot;"), 6);
+                else if (ch == "'") (replacement, width) = (bytes6("&#39;"), 5);
+            } else if (ch == '"') {
+                (replacement, width) = (bytes6('\\"'), 2);
+            } else if (ch == "\\") {
+                (replacement, width) = (bytes6("\\\\"), 2);
+            }
+            assembly ("memory-safe") {
+                mstore(add(add(out, 32), length), replacement)
+                length := add(length, width)
+            }
+        }
+        assembly ("memory-safe") {
+            mstore(out, length)
         }
         return string(out);
     }

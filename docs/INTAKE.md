@@ -63,8 +63,8 @@ changeme orders every build through the IdentityMD **Intake** on Ethereum mainne
   overpayment is forwarded whole. A short balance or allowance makes the token's error bubble up
   and records nothing.
 - **Price changes.** The owner can change `priceOf` at any time, or set it to 0 to retire an
-  action. changeme must read `priceOf(action, IMD)` when it orders, never cache it. A retired
-  action makes every order revert, and only a new contract can recover from that.
+  action. Changeme reads `priceOf(action, IMD)` when it orders. An order for a retired action
+  reverts until Intake sells it again.
 - **Request id.** `keccak256(abi.encode(1, intake, ++nonce))`. It is stored before the payment moves.
 - **Body.** 1 to 16,384 bytes, otherwise `EmptyBody` / `BodyTooLong`. It is readable only from the
   `Requested` event.
@@ -86,22 +86,26 @@ changeme orders every build through the IdentityMD **Intake** on Ethereum mainne
 - **Zero `resultHash`.** The Intake does not check for one, so changeme's `onResult` must treat it
   as a failure.
 
-## Consequences for changeme (open items for the engine and rules targets)
+## Consequences for changeme
 
 1. **A callback can be lost.** This happens when the target reverts or runs out of gas, when the
-   writer sends empty failure args, or when the request never completes. changeme needs its own
-   1-day timeout. A late callback must still be accepted until a retry or skip, as the goal says.
+   writer sends empty failure args, or when the request never completes. Changeme's one-day
+   timeout opens recovery. A late callback still counts until a retry or skip.
 2. **Stipend budget.** A fresh storage write costs about 22k gas. The test recorder writes about
    6 fresh slots and then re-enters, which goes over 200,000
    (`test_callbackWritingFreshSlots_canRunOutOfStipend`). `onResult`/`onFailure` must stay well
-   inside 200,000. The goal asks for under 200,000 including storing a uri cut at 128 bytes (5
-   slots), and that should be measured against the real bytecode with this harness.
+   inside 200,000. Changeme packs the URI length with round state and stores up to four URI data
+   words. A cold 128-byte success passed with a 150,000 stipend against the embedded mainnet
+   Intake bytecode. See [repair measurements](../audit/repairs/REPORT.md).
 3. **A callback can order the next job.** A callback with primed storage can call `request` again
-   within the stipend (`test_callbackReenteringRequest_staysInsideStipend`). The engine still
-   needs its own reentrancy guard.
+   within the stipend (`test_callbackReenteringRequest_staysInsideStipend`). Changeme guards
+   its lifecycle functions and rejects callbacks that reenter them.
 4. **Pricing.** `price / 5` per message is 0.1 IMD at today's price, which is what the site shows
    as "add · 0.1 IMD". "build now · 0.2 IMD" is the site's figure, not the Intake's. The amount
    due is `price - collected` for that round.
 5. **Version risk.** The Intake has an owner, who can change `payTo`, `writer`, `callbackGas` and
    prices. changeme has no owner, so it cannot follow a change of Intake address. That is a
-   standing trust assumption on the Intake operator and should be recorded in the audit.
+   standing trust assumption on the Intake operator. `onResult` checks the Intake completion
+   flag for the supplied active request ID. Intake's ABI exposes no result hash, URI or callback
+   dispatch identity for that completed request, so authentication of these values depends on
+   the authorized writer.

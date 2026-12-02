@@ -97,12 +97,12 @@ abstract contract VersionCids {
     /// @return cid binary CIDv1 bytes
     function _readVersionCid() internal view returns (bool ok, bytes memory cid) {
         if (gasleft() < VERSION_GAS_NEEDED) return (false, cid);
-        bytes memory ret;
-        (ok, ret) = address(this).staticcall{gas: VERSION_READ_GAS}(abi.encodeCall(this.resolveVersionCid, ()));
-        // Our own function returns abi.encode(bytes) of at most 70 bytes: 64 + 96 = 160.
-        if (!ok || ret.length < 64 || ret.length > 160) return (false, cid);
-        cid = abi.decode(ret, (bytes));
-        ok = cid.length != 0;
+        // This contract is the callee and returns either an empty value or a bounded CID.
+        try this.resolveVersionCid{gas: VERSION_READ_GAS}() returns (bytes memory resolved) {
+            return (resolved.length != 0, resolved);
+        } catch {
+            return (false, cid);
+        }
     }
 
     /// @notice True when the caller holds enough gas for a full, uncut read.

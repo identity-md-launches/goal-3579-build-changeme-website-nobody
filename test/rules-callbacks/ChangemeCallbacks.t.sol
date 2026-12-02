@@ -134,7 +134,7 @@ contract ChangemeCallbacksTest is Test {
         assertTrue(answered);
         // A failed round is retryable and still locks adds.
         vm.prank(users[2]);
-        vm.expectRevert(Changeme.NotFailed.selector);
+        vm.expectRevert(Changeme.RoundFailed.selector);
         game.add("more", false, "");
         vm.prank(users[2]);
         game.retry("");
@@ -445,6 +445,8 @@ contract ChangemeCallbacksTest is Test {
         assertTrue(failed);
         vm.prank(users[5]);
         game.retry("");
+        (,,,,,,,,, stored) = game.roundInfo(2);
+        assertEq(stored, "");
         bytes32 id3 = game.roundRequestId(2);
         ICoolCheat(address(vm)).cool(address(game));
         vm.expectEmit(true, false, false, true, INTAKE);
@@ -463,7 +465,7 @@ contract ChangemeCallbacksTest is Test {
         vm.expectCall(game.ENS_REGISTRY(), bytes(""), 0);
         vm.expectCall(address(imd), bytes(""), 0);
         vm.expectCall(address(game), abi.encodeCall(game.resolveVersionCid, ()), 0);
-        _direct(id, keccak256(RESULT1), "ok");
+        _complete(id, keccak256(RESULT1), "ok");
         assertEq(game.lastSuccessfulRound(), 1);
     }
 
@@ -521,7 +523,15 @@ contract ChangemeCallbacksTest is Test {
     }
 
     function _directMeasured(bytes32 id, bytes32 h, string memory uri) private returns (uint256 used) {
+        // Model the completed flag set by Intake before dispatch. The separate end-to-end gas
+        // tests exercise the real getter and callback under the same stipend.
+        vm.mockCall(
+            INTAKE,
+            abi.encodeCall(intake.requests, (id)),
+            abi.encode(address(game), address(game), game.onResult.selector, true)
+        );
         used = _measure(abi.encodeCall(game.onResult, (id, h, uri)));
+        vm.clearMockedCalls();
     }
 
     /// @dev Calls the game as Intake with only TIGHT (190,000) gas, from pre-encoded calldata, with the

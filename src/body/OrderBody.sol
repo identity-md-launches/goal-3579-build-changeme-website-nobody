@@ -44,24 +44,9 @@ library OrderBody {
 
         string memory objective = _objective(round, messages);
         string memory ipfs = hasSuccess ? "true" : '"made-by-chat"';
-        if (continuing) {
-            return (
-                IntakeConfig.ACTION_JOB_CONTINUE,
-                abi.encodePacked(
-                    '{"skill":"build-website","objective":"',
-                    objective,
-                    '","ipfs":',
-                    ipfs,
-                    ',"parentJobId":"',
-                    parent,
-                    '"}'
-                )
-            );
-        }
-        return (
-            IntakeConfig.ACTION_JOB_OPEN,
-            abi.encodePacked('{"skill":"build-website","objective":"', objective, '","ipfs":', ipfs, "}")
-        );
+        bytes memory suffix = continuing ? abi.encodePacked(',"parentJobId":"', parent, '"}') : bytes("}");
+        action = continuing ? IntakeConfig.ACTION_JOB_CONTINUE : IntakeConfig.ACTION_JOB_OPEN;
+        body = abi.encodePacked('{"skill":"build-website","objective":"', objective, '","ipfs":', ipfs, suffix);
     }
 
     /// @notice Re-encodes the original round order or applies a caller-supplied parent for this attempt.

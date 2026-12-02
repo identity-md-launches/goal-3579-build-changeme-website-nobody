@@ -4,20 +4,20 @@ pragma solidity 0.8.28;
 import {Test, console} from "forge-std/Test.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {Changeme} from "../../src/Changeme.sol";
+import {OrderBody} from "../../src/body/OrderBody.sol";
 import {ResultProof} from "../../src/proof/ResultProof.sol";
-import {IntakeConfig, IIntake, IIntakeJobCallbacks} from "../../src/intake/IIntake.sol";
+import {IntakeConfig, IIntake} from "../../src/intake/IIntake.sol";
 import {MockIntake} from "../mocks/MockIntake.sol";
 import {MockIMD} from "../mocks/MockIMD.sol";
+import {IntakeMainnetCode} from "../mocks/IntakeMainnetCode.sol";
+import {IIntakeAdmin} from "../intake/IntakeBehaviour.sol";
 
 /// @dev Foundry cheatcode that marks an account's storage cold again (not in the vendored forge-std).
 interface ICoolCheat {
     function cool(address target) external;
 }
 
-/// @title Lifecycle audit reproductions (audit/lifecycle/REPORT.md)
-/// @notice Each `test_LCxx_*` passes while the defect or risk it names is present. A repair should
-///         flip the documented assertion into a regression assertion. `test_Check_*` record
-///         measurements used by the report and are not findings.
+/// @title Lifecycle regressions for the findings in audit/lifecycle/REPORT.md
 contract AuditLifecycleTest is Test {
     bytes32 constant OPEN = IntakeConfig.ACTION_JOB_OPEN;
     bytes32 constant CONTINUE = IntakeConfig.ACTION_JOB_CONTINUE;
@@ -58,24 +58,42 @@ contract AuditLifecycleTest is Test {
 
     // ------------------------------------------------------------------ LC-01
 
-    /// LC-01: once a build has succeeded, an unusable result.json (here: a nested parent jobId)
-    /// makes every ordering path revert, and no timeout, retry or skip can ever unlock the round.
-    function test_LC01_ConflictingNestedJobIdLocksContractForever() public {
-        _lockedAfterSuccess(PARENT_PROOF, abi.encodeWithSelector(ResultProof.JobIdConflict.selector, uint256(66)));
+    function test_LC01_ConflictingNestedJobIdCanRecover() public {
+        _recoverAfterBadProof(PARENT_PROOF, abi.encodeWithSelector(ResultProof.JobIdConflict.selector, uint256(66)));
     }
 
-    /// LC-01: a result.json that carries the id under another key has the same effect.
-    function test_LC01_MissingJobIdLocksContractForever() public {
-        _lockedAfterSuccess(JOB_ID_SNAKE_PROOF, abi.encodeWithSelector(ResultProof.JobIdMissing.selector));
+    function test_LC01_MissingJobIdCanRecover() public {
+        _recoverAfterBadProof(JOB_ID_SNAKE_PROOF, abi.encodeWithSelector(ResultProof.JobIdMissing.selector));
     }
 
-    /// LC-01: a result.json above MAX_PROOF_BYTES (16 KiB) has the same effect.
-    function test_LC01_OversizedResultLocksContractForever() public {
+    function test_LC01_OversizedResultCanRecover() public {
         bytes memory big = bytes.concat('{"jobId":"', bytes(JOB_A), '","log":"', _fill(16_400), '"}');
-        _lockedAfterSuccess(big, abi.encodeWithSelector(ResultProof.ProofTooLarge.selector, big.length));
+        _recoverAfterBadProof(big, abi.encodeWithSelector(ResultProof.ProofTooLarge.selector, big.length));
     }
 
-    function _lockedAfterSuccess(bytes memory resultJson, bytes memory expectedError) private {
+    function test_LC01_UnavailableResultCanRecover() public {
+        _result(_add(address(0x1001), "build a page", true, ""), keccak256(GOOD_PROOF), "ipfs://site");
+        _add(address(0x1001), "more blue", false, "");
+        vm.warp(game.proofRecoveryAt());
+        vm.prank(address(0x1001));
+        game.recoverProof(bytes(JOB_A));
+        assertEq(game.originalParent(2), bytes(JOB_A));
+        assertTrue(game.roundRequestId(2) != 0);
+        assertEq(imd.balanceOf(PAYEE), OPEN_PRICE + CONTINUE_PRICE);
+    }
+
+    function test_LC01_NormalProofOrderRemainsAvailableAfterRecoveryOpens() public {
+        _result(_add(address(0x1001), "build a page", true, ""), keccak256(GOOD_PROOF), "ipfs://site");
+        _add(address(0x1001), "more blue", false, "");
+        vm.warp(game.proofRecoveryAt());
+        _add(address(0x1002), "more blue", true, GOOD_PROOF);
+        assertEq(game.originalParent(2), bytes(JOB_A));
+        vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
+        vm.prank(address(0x1001));
+        game.recoverProof(bytes(JOB_B));
+    }
+
+    function _recoverAfterBadProof(bytes memory resultJson, bytes memory expectedError) private {
         bytes32 id = _add(address(0x1001), "build a page", true, "");
         _result(id, keccak256(resultJson), "ipfs://site");
         assertEq(game.lastSuccessfulRound(), 1);
@@ -89,44 +107,65 @@ contract AuditLifecycleTest is Test {
         vm.expectRevert(expectedError);
         vm.prank(fifth);
         game.add("more blue", false, resultJson);
-        // A push from any earlier slot is the only other ordering path and it fails the same way.
         vm.expectRevert(expectedError);
         vm.prank(fifth);
         game.add("more blue", true, resultJson);
+        assertEq(game.roundRequestId(2), bytes32(0));
+        assertEq(imd.balanceOf(address(game)), 4 * (CONTINUE_PRICE / 5));
 
-        // Months later nothing has moved: no request exists, so there is nothing to time out,
-        // retry (including with the explicit 36-byte job id docs/PROOF.md names as a fallback)
-        // or skip.
-        vm.warp(block.timestamp + 365 days);
+        uint256 availableAt = game.proofRecoveryAt();
+        assertEq(availableAt, block.timestamp + 1 days);
+        vm.warp(availableAt - 1);
         vm.expectRevert(Changeme.TooEarly.selector);
-        game.markTimedOut();
-        _fund(RETRIER, CONTINUE_PRICE);
+        vm.prank(address(0x2000));
+        game.recoverProof(bytes(JOB_A));
+        vm.warp(availableAt);
+        vm.expectRevert(Changeme.ProofRecoveryUnavailable.selector);
+        vm.prank(fifth);
+        game.recoverProof(bytes(JOB_A));
+        vm.expectRevert(OrderBody.InvalidParent.selector);
+        vm.prank(address(0x2000));
+        game.recoverProof("");
         vm.expectRevert(Changeme.NotFailed.selector);
-        vm.prank(RETRIER);
-        game.retry(bytes(JOB_A));
-        vm.expectRevert(Changeme.NotFailed.selector);
-        vm.prank(RETRIER);
+        vm.prank(fifth);
         game.retry("");
         vm.expectRevert(Changeme.NotFailed.selector);
         game.skip();
 
-        (uint256 count, uint256 contributed, bytes32 requestId,,,, bool pending, bool failed,,) = game.roundInfo(2);
+        uint256 balance = imd.balanceOf(address(0x2000));
+        vm.recordLogs();
+        vm.prank(address(0x2000));
+        game.recoverProof(bytes(JOB_A));
+        bytes memory body = _lastRequestBody();
+        // Exact input bytes checked in audit/repairs/recovery.input.json.
+        assertEq(keccak256(body), 0x2a6ccc6ffec069e299d683e5436c70d684a027ba71848a519480f51cfae8fd9f);
+        assertTrue(_contains(body, bytes.concat('"ipfs":true,"parentJobId":"', bytes(JOB_A), '"')));
+        assertTrue(_contains(body, "[more blue] [more blue] [more blue] [more blue]"));
+        assertEq(game.originalParent(2), bytes(JOB_A));
+        (uint256 count,, bytes32 requestId,,,, bool pending, bool failed,,) = game.roundInfo(2);
         assertEq(count, 4);
-        assertEq(requestId, bytes32(0));
-        assertFalse(pending);
+        assertTrue(requestId != 0);
+        assertTrue(pending);
         assertFalse(failed);
-        // Four contributions stay in the contract with no path to Intake or back to their payers.
-        assertEq(contributed, 4 * (CONTINUE_PRICE / 5));
-        assertEq(imd.balanceOf(address(game)), 4 * (CONTINUE_PRICE / 5));
-        assertEq(game.currentRound(), 2);
+        assertEq(imd.balanceOf(address(game)), 0);
+        assertEq(imd.balanceOf(PAYEE), OPEN_PRICE + CONTINUE_PRICE);
+        assertEq(balance - imd.balanceOf(address(0x2000)), CONTINUE_PRICE / 5);
+
+        _failure(requestId, IntakeConfig.STATUS_FAILED, "failed");
+        _fund(RETRIER, CONTINUE_PRICE);
+        vm.recordLogs();
+        vm.prank(RETRIER);
+        game.retry("");
+        assertEq(_lastRequestBody(), body);
+        assertEq(game.originalParent(2), bytes(JOB_A));
+        assertEq(imd.balanceOf(PAYEE), OPEN_PRICE + 2 * CONTINUE_PRICE);
+        _result(game.roundRequestId(2), keccak256(GOOD_PROOF), "ipfs://recovered");
+        assertEq(game.lastSuccessfulRound(), 2);
     }
 
     // ------------------------------------------------------------------ LC-02
 
-    /// LC-02: the callback stipend is set by Intake's owner. Below about 157,500 gas (see
-    /// test_Check_MinimumDeliveringStipend) a cold success callback with a 128-byte URI is not delivered, Intake marks the request completed, and the success
-    /// can never be replayed: the round can only time out.
-    function test_LC02_SuccessLostBelowStipendMarginAndCannotBeReplayed() public {
+    function test_LC02_DeliversAtReducedStipendAndRetainsTimeoutFallback() public {
         bytes32 id = _add(address(0x1001), "build a page", true, "");
         string memory uri = string(_fill(128));
         bytes32 hash = keccak256(GOOD_PROOF);
@@ -134,10 +173,17 @@ contract AuditLifecycleTest is Test {
         uint256 snap = vm.snapshotState();
         assertTrue(_resultDelivered(id, hash, uri), "200k stipend delivers");
         assertEq(game.lastSuccessfulRound(), 1);
-        vm.revertToState(snap);
+        assertTrue(vm.revertToState(snap));
 
         intake.setCallbackGas(150_000);
-        assertFalse(_resultDelivered(id, hash, uri), "150k stipend does not deliver");
+        assertTrue(_resultDelivered(id, hash, uri), "150k stipend delivers");
+        assertEq(game.lastSuccessfulRound(), 1);
+        (,,,,,,,,, string memory stored) = game.roundInfo(1);
+        assertEq(stored, uri);
+        assertTrue(vm.revertToStateAndDelete(snap));
+
+        intake.setCallbackGas(100_000);
+        assertFalse(_resultDelivered(id, hash, uri), "a sufficiently low stipend still loses delivery");
         assertEq(game.lastSuccessfulRound(), 0);
         vm.expectRevert(abi.encodeWithSelector(IIntake.AlreadyCompleted.selector, id));
         vm.prank(WRITER);
@@ -151,11 +197,30 @@ contract AuditLifecycleTest is Test {
         assertFalse(succeeded);
     }
 
+    function test_LC02_VerifiedIntakeDeliversColdResultAt150k() public {
+        bytes memory code = IntakeMainnetCode.runtime();
+        assertEq(keccak256(code), IntakeMainnetCode.RUNTIME_CODEHASH);
+        vm.etch(address(intake), code);
+        vm.store(address(intake), bytes32(IntakeMainnetCode.SLOT_OWNER), bytes32(uint256(uint160(address(this)))));
+        IIntakeAdmin admin = IIntakeAdmin(address(intake));
+        admin.setPayTo(PAYEE);
+        admin.setWriter(WRITER);
+        admin.setPrice(OPEN, address(imd), OPEN_PRICE);
+        admin.setCallbackGas(150_000);
+
+        bytes32 id = _add(address(0x1001), "build a page", true, "");
+        string memory uri = string(_fill(128));
+        assertTrue(_resultDelivered(id, keccak256(GOOD_PROOF), uri));
+        assertEq(game.lastSuccessfulRound(), 1);
+        (,,,,,,,,, string memory stored) = game.roundInfo(1);
+        assertEq(stored, uri);
+    }
+
     // ------------------------------------------------------------------ LC-03
 
     /// LC-03: a free skip by anyone, two days after a silent order, discards a finished build whose
     /// late success callback is still on its way.
-    function test_LC03_FreeSkipDiscardsPaidLateSuccess() public {
+    function test_LC03_EligibleSkipBeforeLateSuccessIsFinal() public {
         bytes32 id = _add(address(0x1001), "build a page", true, "");
         vm.warp(block.timestamp + 2 days);
         vm.prank(STRANGER); // holds no IMD and has no card
@@ -164,9 +229,11 @@ contract AuditLifecycleTest is Test {
 
         vm.recordLogs();
         vm.prank(WRITER);
-        intake.complete(id, 0, keccak256(GOOD_PROOF), "ipfs://site", abi.encode(id, keccak256(GOOD_PROOF), "ipfs://site"));
+        intake.complete(
+            id, 0, keccak256(GOOD_PROOF), "ipfs://site", abi.encode(id, keccak256(GOOD_PROOF), "ipfs://site")
+        );
         assertTrue(_lastDelivered(), "Intake reports the paid result delivered");
-        assertEq(game.lastSuccessfulRound(), 0, "but it was discarded");
+        assertEq(game.lastSuccessfulRound(), 0, "the skip settled the round first");
         (,,,,,,,, bool succeeded,) = game.roundInfo(1);
         assertFalse(succeeded);
         assertEq(imd.balanceOf(PAYEE), OPEN_PRICE);
@@ -174,10 +241,7 @@ contract AuditLifecycleTest is Test {
 
     // ------------------------------------------------------------------ LC-04
 
-    /// LC-04: Intake does not bind success-callback arguments to the request being completed.
-    /// Completing a superseded request with arguments naming the live request succeeds the round,
-    /// and the live request's own completion is then ignored.
-    function test_LC04_SuccessArgsNotBoundToCompletedRequest() public {
+    function test_LC04_PrematureSuccessCannotSettleLiveRequest() public {
         bytes32 first = _add(address(0x1001), "build a page", true, "");
         vm.warp(block.timestamp + 1 days);
         _fund(RETRIER, OPEN_PRICE);
@@ -186,24 +250,27 @@ contract AuditLifecycleTest is Test {
         bytes32 live = game.roundRequestId(1);
         assertTrue(live != first);
 
-        bytes32 wrongHash = keccak256("result of the superseded attempt");
+        bytes32 oldHash = keccak256("result of the superseded attempt");
+        vm.recordLogs();
         vm.prank(WRITER);
-        intake.complete(first, 0, wrongHash, "old", abi.encode(live, wrongHash, "old"));
-        assertEq(game.lastSuccessfulRound(), 1);
-        (,,, bytes32 storedHash,,,,,, string memory uri) = game.roundInfo(1);
-        assertEq(storedHash, wrongHash);
-        assertEq(uri, "old");
+        intake.complete(first, 0, oldHash, "old", abi.encode(live, oldHash, "old"));
+        assertFalse(_lastDelivered());
+        assertEq(game.lastSuccessfulRound(), 0);
+        (,,, bytes32 storedHash,,, bool pending,,, string memory uri) = game.roundInfo(1);
+        assertTrue(pending);
+        assertEq(storedHash, bytes32(0));
+        assertEq(uri, "");
 
         _result(live, keccak256(GOOD_PROOF), "new");
-        (,,, storedHash,,,,,,) = game.roundInfo(1);
-        assertEq(storedHash, wrongHash, "the live request's own result is ignored");
+        (,,, storedHash,,,,,, uri) = game.roundInfo(1);
+        assertEq(game.lastSuccessfulRound(), 1);
+        assertEq(storedHash, keccak256(GOOD_PROOF));
+        assertEq(uri, "new");
     }
 
     // ------------------------------------------------------------------ LC-05
 
-    /// LC-05: a late success keeps the timeout's failure status, and a retry keeps the previous
-    /// attempt's status and reason while the new attempt is pending.
-    function test_LC05_StaleFailureDataOnSucceededAndRetriedRounds() public {
+    function test_LC05_SuccessAndRetryClearFailureData() public {
         bytes32 id = _add(address(0x1001), "build a page", true, "");
         vm.warp(block.timestamp + 1 days);
         game.markTimedOut();
@@ -212,46 +279,44 @@ contract AuditLifecycleTest is Test {
         assertTrue(succeeded);
         assertFalse(failed);
         assertFalse(pending);
-        assertEq(failedAt, START + 1 days, "a succeeded round still reports a failure time");
-        (uint8 status,, bool answered) = game.roundFailure(1);
-        assertEq(status, IntakeConfig.STATUS_FAILED, "a succeeded round still reports failure status");
+        assertEq(failedAt, 0);
+        (uint8 status, bytes32 reason, bool answered) = game.roundFailure(1);
+        assertEq(status, 0);
+        assertEq(reason, bytes32(0));
         assertTrue(answered);
 
-        // Round 2: explicit failure, then a retry; the pending attempt reports the old failure.
+        // Round 2: explicit failure, then a retry with a clean attempt state.
         bytes32 id2 = _add(address(0x1002), "more blue", true, GOOD_PROOF);
         _failure(id2, 1, bytes32("refused"));
         _fund(RETRIER, CONTINUE_PRICE);
         vm.prank(RETRIER);
         game.retry("");
-        (,,,,,, pending, failed,,) = game.roundInfo(2);
+        (,,,,, failedAt, pending, failed,,) = game.roundInfo(2);
+        assertEq(failedAt, 0);
         assertTrue(pending);
         assertFalse(failed);
-        bytes32 reason;
         (status, reason, answered) = game.roundFailure(2);
-        assertEq(status, 1);
-        assertEq(reason, bytes32("refused"));
+        assertEq(status, 0);
+        assertEq(reason, bytes32(0));
         assertFalse(answered);
     }
 
     // ------------------------------------------------------------------ LC-06
 
-    /// LC-06: before the first success a proof is checked against the current round's zero
-    /// result hash, so it always reverts ZeroResultHash rather than a proof-specific error.
-    function test_LC06_PreSuccessProofAlwaysRevertsZeroResultHash() public {
+    function test_LC06_ProofBeforeFirstSuccessIsUnexpected() public {
         _fund(address(0x1001), OPEN_PRICE);
-        vm.expectRevert(ResultProof.ZeroResultHash.selector);
+        vm.expectRevert(Changeme.UnexpectedProof.selector);
         vm.prank(address(0x1001));
         game.add("build a page", true, GOOD_PROOF);
     }
 
     // ------------------------------------------------------------------ LC-07
 
-    /// LC-07: add on a failed round reverts with NotFailed, the opposite of the round's state.
-    function test_LC07_AddOnFailedRoundRevertsNotFailed() public {
+    function test_LC07_AddOnFailedRoundReportsFailure() public {
         bytes32 id = _add(address(0x1001), "build a page", true, "");
         _failure(id, 2, bytes32("x"));
         _fund(address(0x1002), OPEN_PRICE);
-        vm.expectRevert(Changeme.NotFailed.selector);
+        vm.expectRevert(Changeme.RoundFailed.selector);
         vm.prank(address(0x1002));
         game.add("hello", false, "");
     }
@@ -274,14 +339,15 @@ contract AuditLifecycleTest is Test {
 
     // ------------------------------------------------------------------ LC-09
 
-    /// LC-09: messageAt is zero-based while MessageAdded and cards use one-based slots.
-    function test_LC09_MessageAtSlotIsZeroBased() public {
+    function test_LC09_MessageSlotsMatchCardsAndEvents() public {
         _add(address(0x1001), "first", false, "");
-        (address author, string memory message) = game.messageAt(1, 0);
+        (address author, string memory message) = game.messageAt(1, 1);
         assertEq(author, address(0x1001));
         assertEq(message, "first");
-        vm.expectRevert();
-        game.messageAt(1, 1);
+        vm.expectRevert(Changeme.InvalidSlot.selector);
+        game.messageAt(1, 0);
+        vm.expectRevert(Changeme.InvalidSlot.selector);
+        game.messageAt(1, 2);
     }
 
     // ------------------------------------------------------------------ measurements
@@ -303,18 +369,16 @@ contract AuditLifecycleTest is Test {
         assertEq(game.originalParent(2), bytes(JOB_A));
     }
 
-    /// Cold onResult with a 128-byte URI, measured with an explicit gas limit.
+    /// Includes the writer call and its event, in addition to the cold callback.
     function test_Check_ColdResultCallbackGas() public {
         bytes32 id = _add(address(0x1001), "build a page", true, "");
-        bytes memory data =
-            abi.encodeCall(IIntakeJobCallbacks.onResult, (id, keccak256(GOOD_PROOF), string(_fill(128))));
+        string memory uri = string(_fill(128));
         ICoolCheat(address(vm)).cool(address(game));
-        vm.prank(address(intake));
         uint256 before = gasleft();
-        (bool ok,) = address(game).call{gas: 200_000}(data);
+        _result(id, keccak256(GOOD_PROOF), uri);
         uint256 used = before - gasleft();
-        assertTrue(ok);
-        console.log("cold onResult(128-byte uri) gas incl. call overhead:", used);
+        assertEq(game.lastSuccessfulRound(), 1);
+        console.log("cold onResult(128-byte uri) gas incl. Intake complete:", used);
     }
 
     /// Smallest Intake stipend that still delivers a cold success with a 128-byte URI (100-gas steps).
@@ -333,8 +397,7 @@ contract AuditLifecycleTest is Test {
             else lo = mid;
         }
         console.log("minimum delivering stipend (cold, 128-byte uri):", hi);
-        assertLt(hi, 200_000);
-        assertGt(hi, 140_000);
+        assertLe(hi, 150_000);
     }
 
     // ------------------------------------------------------------------ helpers

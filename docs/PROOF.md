@@ -25,14 +25,19 @@ Proof bytes are hashed exactly as supplied; nothing is reserialized. Only member
 
 ## Use by the engine
 
-Call only from `add`/`retry` when ordering, never from `onResult`/`onFailure` (those just store
-`resultHash`, keeping them under 200,000 gas). The returned id is used for the order and never stored.
+The engine calls the parser from a normal `add` that orders a continuation. It authenticates
+the raw bytes against the previous successful round's result hash. The parser's returned ID is
+the new round's original parent and can be reused by an empty retry. The callback stores the
+hash and leaves parsing to the order transaction.
 
-## Format evidence and mismatches with the goal
+## Format evidence and proof recovery
 
-- Public Intake result documentation could not be fetched as authoritative evidence from this
-  run; the shape tested (`status`, `jobId`, `files`, `checks[{command, exitCode}]`, `findings`)
-  mirrors the IMD result documents these workers write. If a real result.json carries the id under
-  a different key (e.g. `job_id`, `id`) or only in escaped form, this parser rejects it with
-  `JobIdMissing` — the engine must then fall back to the explicit 36-byte job id path of `retry`.
-- Keys spelled with escapes (e.g. `"job\u0049d"`) are deliberately not recognised.
+- An Ethereum mainnet `job.open` receipt for `create-image` matched the Keccak-256 of the
+  815-byte published result and parsed to its top-level job ID. The raw bytes and receipt hash
+  are pinned in `test_MainnetJobOpenResultMatchesIntakeReceipt`. Validation of an Intake
+  `build-website` result is still open. See [repair evidence](../audit/repairs/REPORT.md).
+- A result with a different spelling such as `job_id` or `"job\u0049d"` can fail with
+  `JobIdMissing`. Conflicting IDs and oversized proofs have their own errors.
+- With a missing or unusable proof, a paid contributor can order the collected messages through
+  `recoverProof(jobId)` one day after the latest contribution. The ordinary order still requires
+  verification of the full raw proof. See [round engine](DESIGN.md#proofs-and-retry-parents).

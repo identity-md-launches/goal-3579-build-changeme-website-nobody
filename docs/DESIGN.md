@@ -19,41 +19,61 @@ entire then-current price, independently of the initial round contributions.
 ## Round states and clocks
 
 A round stays current while its request is pending or failed. No add can run while pending or in a
-failed state. A request records `orderedAt`; if no callback arrives by `orderedAt + 1 day`, anyone
-may call `markTimedOut`. That timestamp begins the failed-round skip clock. An Intake failure
-callback starts the same skip clock at callback time. `skip` becomes available one day after
+failed state. A request records `orderedAt`. Silence reaches the failure boundary at
+`orderedAt + 1 day`, when the views report failure. Anyone may record it with `markTimedOut`,
+and `retry` and `skip` can record it in the same transaction. An Intake failure callback before
+the boundary starts the skip clock at callback time. `skip` becomes available one day after
 `failedAt`, invalidates the request id, and advances the round. A callback after timeout remains
 valid until retry or skip: it can still resolve the failed round. Retry replaces the active request
 id, so a later callback for the older id is ignored. Skip also invalidates the id, so late results
-cannot revive it.
+cannot revive it. Transaction order settles a race between a late callback and an eligible retry
+or skip. An authorized callback reported as delivered by Intake might therefore leave no build
+result on Changeme. Consumers can match the active request and Changeme's `BuildResult` event to
+determine which result took effect.
 
 ## Proofs and retry parents
 
 For an order after a successful build, `add` requires the raw result JSON as proof. The engine
 checks its exact keccak-256 against that successful round's stored `resultHash` and uses the
 `jobId` found by `ResultProof` as the `job.continue` parent. The parser runs only in the ordering
-transaction, never in callbacks. Proof bytes are consumed as call input and not retained; the next
-successful callback replaces the hash a future order must authenticate against. First build uses
-`job.open` and `ipfs: "made-by-chat"`; later
-builds use `job.continue` and `ipfs: true`.
+transaction. The next successful callback replaces the hash a future order must authenticate
+against. Normal builds before any success use `job.open` and `ipfs: "made-by-chat"`. Normal
+builds after a success use `job.continue` and `ipfs: true`. Before the first success, `add`
+rejects an unexpected proof.
 
-`retry("")` repeats the round's original parent. `retry(jobId)` accepts a 36-byte explicit job id;
-other nonempty bytes are treated as raw result JSON and must authenticate against the last successful
-result hash. An explicit retry parent is used only to encode that request and is never saved as the
-round's default. Thus a later empty retry repeats the original parent. Before any success, an
-explicit parent uses `job.continue` while retaining the initial `"made-by-chat"` IPFS setting.
+After a success, `proofRecoveryAt()` reports the opening time for recovery on an unordered round
+with at least one message. One day after the latest recorded contribution, any wallet that
+submitted a message in that round may call `recoverProof(jobId)`. It orders the existing
+messages with the supplied 36-byte job ID as a continuation, using those contributions and
+charging the caller the difference to the current continuation price. This first order sets the
+round's original parent so empty retries can repeat it. Regular proof-based fifth adds and pushes
+remain available until one transaction orders the round. Proof usability cannot be determined
+onchain from a hash, so recovery authorization relies on a paid contribution and the waiting
+period. A contributor can choose the recovery parent once the window opens.
+
+`retry("")` repeats the round's original order. A nonempty `retry(jobId)` must be a 36-byte
+UUID and sets a parent for that attempt. A retry override lives in the request and its events.
+It never replaces the round's original parent. Before any success, an explicit retry uses
+`job.continue` with `ipfs: "made-by-chat"`. The documented Intake parent and publication
+constraints also apply to proof recovery. See [body receipts](BODIES.md).
 
 ## Callbacks, URI, and versions
 
 Only the fixed Intake may call `onResult` or `onFailure`, and the request id must be known. Callback
 work stores the result hash, clipped URI, and outcome state and emits the outcome. Result URIs are
-clipped to 128 bytes before storage and emission. The round cursor packs active and last-successful
-round numbers into one storage word, keeping both callback paths within Intake's 200,000 gas
-stipend. A zero result hash is treated as a failure. The callbacks do not parse JSON, resolve ENS,
-or invoke other contracts.
+clipped to 128 bytes before storage and emission. The success hook checks Intake's completion
+flag for the supplied active request. Intake exposes no per-request result hash or URI for
+comparison, so those values rely on its authorized writer. The URI length shares a storage word
+with round state, and up to four additional words hold the URI. The round cursor packs active and
+last-successful rounds into one word. A zero result hash is treated as a failure. A successful
+resolution clears timeout state, and a retry starts with fresh failure and URI fields. Intake's
+stipend and the absence of replay make the minimum delivery gas a release gate.
 
 When an order is prepared, the engine attempts to save the current last-successful version CID; the
 operation is best effort and cannot block ordering. Anyone may call `save` to retry the ENS read for
 the last successful round. The inherited resolver caps the full read at 60,000 gas and declines to
 store an absent, malformed, repeated, or stale CID. Cards use their onchain SVG until a CID exists,
 then use `ipfs://{CID}/cards/{ROUND}.png`.
+
+`messageAt(round, slot)` takes the one-based slot from the message event or card and reverts
+with `InvalidSlot` for zero or a slot past the recorded messages.

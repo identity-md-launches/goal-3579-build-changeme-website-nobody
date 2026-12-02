@@ -35,12 +35,13 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         // Set by the first callback for the current request; later duplicates are ignored.
         bool answered;
         uint8 failStatus;
-        string uri;
+        uint8 uriLength;
+        uint64 proofRecoveryAt;
+        bytes32[4] uriWords;
         bytes32 failReason;
     }
     mapping(uint256 => Round) private _rounds;
     mapping(bytes32 => uint256) public requestRound;
-    mapping(bytes32 => bool) public knownRequest;
     mapping(uint256 => bytes) private _originalParent;
     // Pack active and last-successful rounds so callbacks need one cursor write.
     uint256 private _roundCursor = 1;
@@ -58,9 +59,13 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
     error RoundFull();
     error AlreadySubmitted();
     error InvalidProof();
+    error UnexpectedProof();
+    error ProofRecoveryUnavailable();
     error UnknownRequestId();
+    error IntakeRequestIncomplete();
     error NotIntake();
     error NotFailed();
+    error RoundFailed();
     error TooEarly();
     error MissingMessages();
     error TransferFailed();
@@ -68,6 +73,7 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
     error DuplicateRequestId();
     error InvalidRequestId();
     error InvalidServiceResponse();
+    error InvalidSlot();
 
     constructor() {}
 
@@ -83,16 +89,33 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         uint256 round = currentRound();
         Round storage r = _rounds[round];
         if (r.pending) revert BuildRunning();
-        if (r.failed) revert NotFailed();
+        if (r.failed) revert RoundFailed();
         uint256 slot = r.messages.length + 1;
         if (slot > 5) revert RoundFull();
         if (r.submitted[msg.sender]) revert AlreadySubmitted();
         OrderBody.validateMessage(message);
         bool order = slot == 5 || push;
+        uint256 previous = lastSuccessfulRound();
         if (order && proof.length > ResultProof.MAX_PROOF_BYTES) revert ResultProof.ProofTooLarge(proof.length);
-        bytes32 quoteAction =
-            lastSuccessfulRound() == 0 ? IntakeConfig.ACTION_JOB_OPEN : IntakeConfig.ACTION_JOB_CONTINUE;
-        uint256 price = _price(quoteAction);
+        if (proof.length != 0 && previous == 0) revert UnexpectedProof();
+        if (!order && proof.length != 0) revert InvalidProof();
+        _collectMessage(round, r, slot, message, previous != 0);
+        if (order) {
+            bytes memory parent;
+            if (previous != 0) {
+                if (proof.length == 0) revert InvalidProof();
+                parent = ResultProof.verifyAndExtract(proof, _rounds[previous].resultHash);
+            }
+            _order(round, parent, false);
+        } else if (previous != 0) {
+            r.proofRecoveryAt = uint64(block.timestamp + TIMEOUT);
+        }
+    }
+
+    function _collectMessage(uint256 round, Round storage r, uint256 slot, string calldata message, bool hasSuccess)
+        private
+    {
+        uint256 price = _price(hasSuccess ? IntakeConfig.ACTION_JOB_CONTINUE : IntakeConfig.ACTION_JOB_OPEN);
         if (price == 0) revert RetryPriceZero();
         uint256 due = price / 5 + (price % 5 == 0 ? 0 : 1);
         _take(due);
@@ -102,11 +125,24 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         r.authors.push(msg.sender);
         _mintCard(msg.sender, round, slot, message);
         emit MessageAdded(round, slot, msg.sender, message, due);
-        if (order) {
-            _order(round, proof, new bytes(0), false);
-        } else if (proof.length != 0) {
-            revert InvalidProof();
-        }
+    }
+
+    /// @notice A contributor can order the collected messages if the previous proof is unusable.
+    /// @dev Normal proof-based orders stay available until this call succeeds. The caller covers
+    /// only the missing portion of the initial price. This sets the round's original order.
+    function recoverProof(bytes calldata parent) external nonReentrant {
+        uint256 round = currentRound();
+        Round storage r = _rounds[round];
+        uint256 availableAt = proofRecoveryAt();
+        if (availableAt == 0 || !r.submitted[msg.sender]) revert ProofRecoveryUnavailable();
+        if (block.timestamp < availableAt) revert TooEarly();
+        if (parent.length != 36) revert OrderBody.InvalidParent();
+        _order(round, parent, false);
+    }
+
+    function proofRecoveryAt() public view returns (uint256) {
+        Round storage r = _rounds[currentRound()];
+        return r.requestId == bytes32(0) ? r.proofRecoveryAt : 0;
     }
 
     function retry(bytes calldata parent) external nonReentrant {
@@ -117,7 +153,7 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         if (parent.length != 0 && parent.length != 36) revert OrderBody.InvalidParent();
         bytes memory retryParent = parent;
         if (parent.length == 0) retryParent = _originalParent[round];
-        _order(round, bytes(""), retryParent, true);
+        _order(round, retryParent, true);
     }
 
     function skip() external nonReentrant {
@@ -141,14 +177,18 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
     function onResult(bytes32 requestId, bytes32 resultHash, string calldata uri) external override {
         if (msg.sender != address(INTAKE)) revert NotIntake();
         if (_reentrancyGuardEntered()) revert ReentrancyGuardReentrantCall();
-        if (!knownRequest[requestId]) revert UnknownRequestId();
         uint256 round = requestRound[requestId];
+        if (round == 0) revert UnknownRequestId();
         Round storage r = _rounds[round];
         if (r.requestId != requestId || r.answered) return;
+        // Intake marks its request completed before dispatch. Check that the supplied live ID
+        // has reached that state before accepting the success arguments.
+        (,,, bool completed) = INTAKE.requests(requestId);
+        if (!completed) revert IntakeRequestIncomplete();
         r.answered = true;
         r.resultHash = resultHash;
         string memory clippedUri = _cut(uri);
-        r.uri = clippedUri;
+        _storeUri(r, bytes(clippedUri));
         if (resultHash == bytes32(0)) {
             _fail(r, IntakeConfig.STATUS_FAILED, bytes32(0));
             emit BuildFailed(round, requestId, IntakeConfig.STATUS_FAILED, bytes32(0), r.failedAt);
@@ -156,8 +196,9 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
             r.pending = false;
             r.failed = false;
             r.succeeded = true;
-            uint256 next = currentRound();
-            _roundCursor = (round << 128) | (round == next ? next + 1 : next);
+            r.failedAt = 0;
+            r.failStatus = 0;
+            _roundCursor = (round << 128) | (round + 1);
             emit BuildResult(round, requestId, resultHash, clippedUri);
         }
     }
@@ -168,8 +209,8 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
     {
         if (msg.sender != address(INTAKE)) revert NotIntake();
         if (_reentrancyGuardEntered()) revert ReentrancyGuardReentrantCall();
-        if (!knownRequest[requestId]) revert UnknownRequestId();
         uint256 round = requestRound[requestId];
+        if (round == 0) revert UnknownRequestId();
         Round storage r = _rounds[round];
         if (r.requestId != requestId || r.answered) return;
         r.answered = true;
@@ -203,13 +244,8 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         return true;
     }
 
-    function _order(uint256 round, bytes memory proof, bytes memory parent, bool isRetry) private {
+    function _order(uint256 round, bytes memory parent, bool isRetry) private {
         Round storage r = _rounds[round];
-        if (proof.length != 0) {
-            bytes32 proofHash = lastSuccessfulRound() == 0 ? r.resultHash : _rounds[lastSuccessfulRound()].resultHash;
-            parent = ResultProof.verifyAndExtract(proof, proofHash);
-        }
-        if (lastSuccessfulRound() != 0 && parent.length == 0) revert InvalidProof();
         (bytes32 action, bytes memory body) = OrderBody.encode(round, r.messages, lastSuccessfulRound() != 0, parent);
         uint256 price = _price(action);
         if (price == 0) revert RetryPriceZero();
@@ -239,15 +275,21 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
             false
         );
         if (id == bytes32(0)) revert InvalidRequestId();
-        if (knownRequest[id]) revert DuplicateRequestId();
+        if (knownRequest(id)) revert DuplicateRequestId();
         r.requestId = id;
         r.orderedAt = uint64(block.timestamp);
         r.pending = true;
         r.failed = false;
         r.answered = false;
-        knownRequest[id] = true;
+        if (isRetry) {
+            r.failedAt = 0;
+            r.failStatus = 0;
+            r.failReason = 0;
+            r.uriLength = 0;
+        } else if (parent.length != 0) {
+            _originalParent[round] = parent;
+        }
         requestRound[id] = round;
-        if (!isRetry) _originalParent[round] = parent;
         emit BuildOrdered(round, id, price, parent);
     }
 
@@ -286,12 +328,40 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
         return string(b[:n]);
     }
 
+    /// @dev Pack the length with round state. Up to four storage writes hold the URI itself.
+    function _storeUri(Round storage r, bytes memory uri) private {
+        r.uriLength = uint8(uri.length);
+        for (uint256 offset; offset < uri.length; offset += 32) {
+            bytes32 word;
+            assembly ("memory-safe") {
+                word := mload(add(add(uri, 32), offset))
+            }
+            r.uriWords[offset / 32] = word;
+        }
+    }
+
+    function _readUri(Round storage r) private view returns (string memory) {
+        uint256 length = r.uriLength;
+        bytes memory uri = new bytes(length);
+        for (uint256 offset; offset < length; offset += 32) {
+            bytes32 word = r.uriWords[offset / 32];
+            assembly ("memory-safe") {
+                mstore(add(add(uri, 32), offset), word)
+            }
+        }
+        return string(uri);
+    }
+
     function roundCid(uint256 round) public view override returns (string memory) {
         return versionCid(round);
     }
 
     function roundRequestId(uint256 round) external view returns (bytes32) {
         return _rounds[round].requestId;
+    }
+
+    function knownRequest(bytes32 requestId) public view returns (bool) {
+        return requestRound[requestId] != 0;
     }
 
     function originalParent(uint256 round) external view returns (bytes memory) {
@@ -326,19 +396,21 @@ contract Changeme is ChangemeCards, ReentrancyGuard, IIntakeJobCallbacks, Versio
             r.pending && !timedOut,
             r.failed || timedOut,
             r.succeeded,
-            r.uri
+            _readUri(r)
         );
     }
 
-    /// @notice Status and reason of the round's last failure (0, 0 if it never failed).
+    /// @notice Status and reason of the current attempt's failure, if any.
     function roundFailure(uint256 round) external view returns (uint8 status, bytes32 reason, bool answered) {
         Round storage r = _rounds[round];
         if (_hasTimedOut(r)) return (IntakeConfig.STATUS_FAILED, bytes32(0), false);
         return (r.failStatus, r.failReason, r.answered);
     }
 
+    /// @notice Read a message by its one-based slot from MessageAdded or card metadata.
     function messageAt(uint256 round, uint256 slot) external view returns (address author, string memory message) {
         Round storage r = _rounds[round];
-        return (r.authors[slot], r.messages[slot]);
+        if (slot == 0 || slot > r.messages.length) revert InvalidSlot();
+        return (r.authors[slot - 1], r.messages[slot - 1]);
     }
 }

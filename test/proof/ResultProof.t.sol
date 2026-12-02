@@ -35,6 +35,25 @@ contract ResultProofTest is Test {
         }
     }
 
+    /// Raw IPFS bytes from a successful Ethereum mainnet job.open (see audit/repairs/REPORT.md).
+    function test_MainnetJobOpenResultMatchesIntakeReceipt() public view {
+        bytes memory proof = bytes.concat(
+            '{"complete":true,"delivery":{"commit":null,"deliveredAt":null,"failure":null,"mode":"repository",',
+            '"repoUrl":"https://github.com/identity-md-launches/launch-3564-swarmvent-calendar-door-1",',
+            '"requested":true},"files":[{"bytes":3363212,"evaluation":"structural",',
+            '"hash":"0ecf5ddf42cfd19093ef8c33868c36b4fe9b403596bbe12ed7e2440ee2495177","mediaType":"image/png",',
+            '"name":"print","path":"artifacts/print.png","profile":"none",',
+            '"submissionHash":"15ede80995e4d1a86f35c5acd0e8fde3af332b8f30b54896ca262b2c4ee2ab35",',
+            '"url":"https://api.imd.fun/artifacts/0ecf5ddf42cfd19093ef8c33868c36b4fe9b403596bbe12ed7e2440ee2495177"}],',
+            '"jobId":"8128468f-61fd-4fab-9d13-4ab2f2c6e7e8","launch":{"chainId":null,"id":null,"kind":null,',
+            '"requested":false,"status":null},"projectId":"8128468f-61fd-4fab-9d13-4ab2f2c6e7e8","source":[],',
+            '"state":"completed"}'
+        );
+        bytes32 resultHash = 0x78de85a1c4445a4bb0e4de5e02f3ce583953697013be6d1a84ef623532715376;
+        assertEq(proof.length, 815);
+        assertEq(h.verify(proof, resultHash), bytes("8128468f-61fd-4fab-9d13-4ab2f2c6e7e8"));
+    }
+
     function test_TopLevel() public view {
         ok(abi.encodePacked('{"jobId":"', ID, '","status":"done"}'));
     }
@@ -99,7 +118,7 @@ contract ResultProofTest is Test {
         bad(abi.encodePacked('{"a":"\\x","jobId":"', ID, '"}'), m);
         bad(abi.encodePacked('{"a":"\n","jobId":"', ID, '"}'), m);
         bad(abi.encodePacked("{'jobId':'", ID, "'}"), m);
-        bad(abi.encodePacked('[1,]'), m);
+        bad(abi.encodePacked("[1,]"), m);
         bad(abi.encodePacked('{"jobId":"', ID, '"}{}'), m);
     }
 
@@ -145,7 +164,8 @@ contract ResultProofTest is Test {
     function test_RealisticResultShape() public view {
         ok(
             abi.encodePacked(
-                '{"status":"done","jobId":"', ID,
+                '{"status":"done","jobId":"',
+                ID,
                 '","files":["src/proof/ResultProof.sol"],"checks":[{"command":"forge test","exitCode":0}],',
                 '"findings":[],"ipfs":{"cid":"bafy"}}'
             )

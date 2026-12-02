@@ -95,14 +95,13 @@ lowercase, unpadded): `bafy...`, ready for `ipfs://{CID}/cards/{ROUND}.png`.
 
 ### How the engine uses it
 
-- **At ordering time** (`add` that orders a build, `retry`, `skip` re-order), it calls
+- **At ordering time** (`add` that orders a build, `retry`, `recoverProof`), it calls
   `_saveVersionCid(lastBuiltRound)`, where `lastBuiltRound` is the last round whose build
   **succeeded** (non-zero resultHash accepted in `onResult`). If no round has succeeded yet, there is
-  nothing to save. The call is internal and cannot revert, which gives the "in a try, never
-  blocking" property: the order goes ahead whatever ENS does.
-- **`save()`** (public, anyone) calls `_saveVersionCid(lastBuiltRound)`. Use `_versionGasAvailable()`
-  to `require` enough gas first, so a caller cannot under-fund the read on purpose. A low-gas
-  `save()` stores nothing anyway, so this is a convenience, not a safety need.
+  nothing to save. The read uses a 60,000-gas self-call in a try/catch, so an unavailable or
+  reverting ENS record leaves the order live.
+- **`save()`** (public, anyone) calls `_saveVersionCid(lastBuiltRound)`. If there is too
+  little gas to give the read the full budget, the read returns empty.
 - **`roundCid(round)`** (card-layer hook) returns `versionCid(round)`: `""` until saved, and it never
   reverts.
 - A failed or skipped round is never passed in. Only `lastBuiltRound` is. Rounds that never got a

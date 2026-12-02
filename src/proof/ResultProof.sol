@@ -5,7 +5,7 @@ pragma solidity ^0.8.28;
 /// @notice Authenticates a raw IMD Intake `result.json` against its stored keccak-256
 ///         `resultHash` and extracts the `jobId` member (a 36-byte UUID string) at any depth.
 /// @dev Pure, bounded, and never reserializes: the caller's proof bytes are hashed as given.
-///      Meant to run inside `add`/`retry` when ordering, never inside Intake callbacks.
+///      Meant to run inside `add` when ordering, never inside Intake callbacks.
 ///      Bounds: at most MAX_PROOF_BYTES bytes, at most MAX_DEPTH nested containers.
 library ResultProof {
     uint256 internal constant MAX_PROOF_BYTES = 16384;
@@ -43,103 +43,103 @@ library ResultProof {
     /// @notice Parse `json` strictly (RFC 8259) and return the value of every `"jobId"` member,
     ///         which must exist, be a 36-char UUID string, and agree everywhere it appears.
     function extractJobId(bytes memory json) internal pure returns (bytes memory jobId) {
-        if (json.length > MAX_PROOF_BYTES) revert ProofTooLarge(json.length);
-        uint256 n = json.length;
-        uint256 i = 0;
-        uint256 depth = 0;
-        uint256 kinds = 0; // bit d set => container at depth d+1 is an object
-        uint8 state = S_VALUE;
-        bool keyIsJobId = false;
-        bool found = false;
-        uint256 idStart = 0;
+        // The size cap bounds all scanned offsets. Additions are by fixed token widths,
+        // and each subtraction is made after recognizing the required delimiter.
+        unchecked {
+            if (json.length > MAX_PROOF_BYTES) revert ProofTooLarge(json.length);
+            uint256 n = json.length;
+            uint256 i = 0;
+            uint256 depth = 0;
+            uint256 kinds = 0; // bit d set => container at depth d+1 is an object
+            uint8 state = S_VALUE;
+            bool keyIsJobId = false;
+            uint256 idStart = 0;
 
-        while (true) {
-            i = _ws(json, i);
-            if (i >= n) {
-                if (state == S_AFTER && depth == 0) break;
-                revert MalformedJson(i);
-            }
-            bytes1 c = json[i];
-            if (state == S_VALUE || state == S_VALUE_OR_END) {
-                if (state == S_VALUE_OR_END && c == "]") {
-                    (depth, i, state) = _close(kinds, depth, i, false);
-                    continue;
-                }
-                bool wasJobId = keyIsJobId;
-                keyIsJobId = false;
-                if (c == "{" || c == "[") {
-                    if (wasJobId) revert JobIdInvalid(i);
-                    if (depth >= MAX_DEPTH) revert TooDeep(i);
-                    if (c == "{") {
-                        kinds |= (1 << depth);
-                        state = S_KEY_OR_END;
-                    } else {
-                        kinds &= ~(1 << depth);
-                        state = S_VALUE_OR_END;
-                    }
-                    depth++;
-                    i++;
-                    continue;
-                }
-                uint256 start = i;
-                if (c == '"') {
-                    bool escaped;
-                    (i, escaped) = _string(json, i);
-                    if (wasJobId) {
-                        uint256 s = start + 1;
-                        if (escaped || i - s - 1 != ID_LENGTH || !_isUuid(json, s)) revert JobIdInvalid(start);
-                        if (!found) {
-                            found = true;
-                            idStart = s;
-                        } else if (!_eq(json, s, idStart, ID_LENGTH)) {
-                            revert JobIdConflict(start);
-                        }
-                    }
-                } else {
-                    if (wasJobId) revert JobIdInvalid(start);
-                    i = _scalar(json, i);
-                }
-                state = S_AFTER;
-                if (depth == 0) {
-                    i = _ws(json, i);
-                    if (i != n) revert MalformedJson(i);
-                    break;
-                }
-                continue;
-            }
-            if (state == S_KEY_OR_END || state == S_KEY) {
-                if (state == S_KEY_OR_END && c == "}") {
-                    (depth, i, state) = _close(kinds, depth, i, true);
-                    continue;
-                }
-                if (c != '"') revert MalformedJson(i);
-                uint256 ks = i;
-                bool esc;
-                (i, esc) = _string(json, i);
-                // Exact raw key "jobId"; escaped spellings are not recognised (documented).
-                keyIsJobId = !esc && i - ks == 7 && _isJobIdKey(json, ks + 1);
+            while (true) {
                 i = _ws(json, i);
-                if (i >= n || json[i] != ":") revert MalformedJson(i);
-                i++;
-                state = S_VALUE;
-                continue;
+                if (i >= n) {
+                    if (state == S_AFTER && depth == 0) break;
+                    revert MalformedJson(i);
+                }
+                bytes1 c = json[i];
+                if (state == S_VALUE || state == S_VALUE_OR_END) {
+                    if (state == S_VALUE_OR_END && c == "]") {
+                        (depth, i, state) = _close(kinds, depth, i, false);
+                        continue;
+                    }
+                    bool wasJobId = keyIsJobId;
+                    keyIsJobId = false;
+                    if (c == "{" || c == "[") {
+                        if (wasJobId) revert JobIdInvalid(i);
+                        if (depth >= MAX_DEPTH) revert TooDeep(i);
+                        if (c == "{") {
+                            kinds |= (1 << depth);
+                            state = S_KEY_OR_END;
+                        } else {
+                            kinds &= ~(1 << depth);
+                            state = S_VALUE_OR_END;
+                        }
+                        depth++;
+                        i++;
+                        continue;
+                    }
+                    uint256 start = i;
+                    if (c == '"') {
+                        i = _string(json, i);
+                        if (wasJobId) {
+                            uint256 s = start + 1;
+                            if (i - s - 1 != ID_LENGTH || !_isUuid(json, s)) revert JobIdInvalid(start);
+                            if (idStart == 0) {
+                                idStart = s;
+                            } else if (!_sameId(json, s, idStart)) {
+                                revert JobIdConflict(start);
+                            }
+                        }
+                    } else {
+                        if (wasJobId) revert JobIdInvalid(start);
+                        i = _scalar(json, i);
+                    }
+                    state = S_AFTER;
+                    if (depth == 0) {
+                        i = _ws(json, i);
+                        if (i != n) revert MalformedJson(i);
+                        break;
+                    }
+                    continue;
+                }
+                if (state == S_KEY_OR_END || state == S_KEY) {
+                    if (state == S_KEY_OR_END && c == "}") {
+                        (depth, i, state) = _close(kinds, depth, i, true);
+                        continue;
+                    }
+                    if (c != '"') revert MalformedJson(i);
+                    uint256 ks = i;
+                    i = _string(json, i);
+                    // Exact raw key "jobId"; escaped spellings are not recognised (documented).
+                    keyIsJobId = i - ks == 7 && _isJobIdKey(json, ks + 1);
+                    i = _ws(json, i);
+                    if (i >= n || json[i] != ":") revert MalformedJson(i);
+                    i++;
+                    state = S_VALUE;
+                    continue;
+                }
+                // S_AFTER: trailing bytes after the root value are malformed
+                if (depth == 0) revert MalformedJson(i);
+                bool isObj = (kinds >> (depth - 1)) & 1 == 1;
+                if (c == ",") {
+                    state = isObj ? S_KEY : S_VALUE;
+                    i++;
+                } else if (c == (isObj ? bytes1("}") : bytes1("]"))) {
+                    (depth, i, state) = _close(kinds, depth, i, isObj);
+                } else {
+                    revert MalformedJson(i);
+                }
             }
-            // S_AFTER: trailing bytes after the root value are malformed
-            if (depth == 0) revert MalformedJson(i);
-            bool isObj = (kinds >> (depth - 1)) & 1 == 1;
-            if (c == ",") {
-                state = isObj ? S_KEY : S_VALUE;
-                i++;
-            } else if (c == (isObj ? bytes1("}") : bytes1("]"))) {
-                (depth, i, state) = _close(kinds, depth, i, isObj);
-            } else {
-                revert MalformedJson(i);
+            if (idStart == 0) revert JobIdMissing();
+            jobId = new bytes(ID_LENGTH);
+            assembly ("memory-safe") {
+                mcopy(add(jobId, 32), add(add(json, 32), idStart), 36)
             }
-        }
-        if (!found) revert JobIdMissing();
-        jobId = new bytes(ID_LENGTH);
-        for (uint256 k = 0; k < ID_LENGTH; k++) {
-            jobId[k] = json[idStart + k];
         }
     }
 
@@ -148,92 +148,105 @@ library ResultProof {
         pure
         returns (uint256, uint256, uint8)
     {
-        if (depth == 0 || (((kinds >> (depth - 1)) & 1 == 1) != isObj)) revert MalformedJson(i);
-        return (depth - 1, i + 1, S_AFTER);
+        unchecked {
+            if (depth == 0 || (((kinds >> (depth - 1)) & 1 == 1) != isObj)) revert MalformedJson(i);
+            return (depth - 1, i + 1, S_AFTER);
+        }
     }
 
     function _ws(bytes memory b, uint256 i) private pure returns (uint256) {
-        while (i < b.length) {
-            bytes1 c = b[i];
-            if (c != 0x20 && c != 0x09 && c != 0x0a && c != 0x0d) break;
-            i++;
+        unchecked {
+            while (i < b.length) {
+                bytes1 c = b[i];
+                if (c != 0x20 && c != 0x09 && c != 0x0a && c != 0x0d) break;
+                i++;
+            }
+            return i;
         }
-        return i;
     }
 
-    /// @dev `i` at opening quote; returns index after closing quote and whether escapes occurred.
-    function _string(bytes memory b, uint256 i) private pure returns (uint256, bool escaped) {
-        uint256 n = b.length;
-        i++;
-        while (true) {
-            if (i >= n) revert MalformedJson(i);
-            uint8 c = uint8(b[i]);
-            if (c == 0x22) return (i + 1, escaped);
-            if (c < 0x20) revert MalformedJson(i);
-            if (c == 0x5c) {
-                escaped = true;
-                if (i + 1 >= n) revert MalformedJson(i);
-                bytes1 e = b[i + 1];
-                if (e == "u") {
-                    if (i + 5 >= n) revert MalformedJson(i);
-                    for (uint256 k = 2; k < 6; k++) {
-                        if (!_isHex(b[i + k])) revert MalformedJson(i + k);
+    /// @dev `i` at opening quote. Returns the index after the closing quote.
+    function _string(bytes memory b, uint256 i) private pure returns (uint256 next) {
+        unchecked {
+            uint256 n = b.length;
+            i++;
+            while (true) {
+                if (i >= n) revert MalformedJson(i);
+                uint8 c = uint8(b[i]);
+                if (c == 0x22) return i + 1;
+                if (c < 0x20) revert MalformedJson(i);
+                if (c == 0x5c) {
+                    if (i + 1 >= n) revert MalformedJson(i);
+                    bytes1 e = b[i + 1];
+                    if (e == "u") {
+                        if (i + 5 >= n) revert MalformedJson(i);
+                        for (uint256 k = 2; k < 6; k++) {
+                            if (!_isHex(b[i + k])) revert MalformedJson(i + k);
+                        }
+                        i += 6;
+                    } else if (
+                        e == '"' || e == "\\" || e == "/" || e == "b" || e == "f" || e == "n" || e == "r" || e == "t"
+                    ) {
+                        i += 2;
+                    } else {
+                        revert MalformedJson(i);
                     }
-                    i += 6;
-                } else if (
-                    e == '"' || e == "\\" || e == "/" || e == "b" || e == "f" || e == "n" || e == "r" || e == "t"
-                ) {
-                    i += 2;
                 } else {
-                    revert MalformedJson(i);
+                    i++;
                 }
-            } else {
-                i++;
             }
         }
     }
 
     function _scalar(bytes memory b, uint256 i) private pure returns (uint256) {
-        bytes1 c = b[i];
-        if (c == "t") return _lit(b, i, "true");
-        if (c == "f") return _lit(b, i, "false");
-        if (c == "n") return _lit(b, i, "null");
-        uint256 n = b.length;
-        if (c == "-") i++;
-        if (i >= n) revert MalformedJson(i);
-        if (b[i] == "0") {
-            i++;
-        } else if (b[i] >= "1" && b[i] <= "9") {
-            while (i < n && b[i] >= "0" && b[i] <= "9") i++;
-        } else {
-            revert MalformedJson(i);
+        unchecked {
+            bytes1 c = b[i];
+            if (c == "t") return _lit(b, i, "true");
+            if (c == "f") return _lit(b, i, "false");
+            if (c == "n") return _lit(b, i, "null");
+            uint256 n = b.length;
+            if (c == "-") i++;
+            if (i >= n) revert MalformedJson(i);
+            if (b[i] == "0") {
+                i++;
+            } else if (b[i] >= "1" && b[i] <= "9") {
+                while (i < n && b[i] >= "0" && b[i] <= "9") i++;
+            } else {
+                revert MalformedJson(i);
+            }
+            if (i < n && b[i] == ".") {
+                i++;
+                uint256 s = i;
+                while (i < n && b[i] >= "0" && b[i] <= "9") i++;
+                if (i == s) revert MalformedJson(i);
+            }
+            if (i < n && (b[i] == "e" || b[i] == "E")) {
+                i++;
+                if (i < n && (b[i] == "+" || b[i] == "-")) i++;
+                uint256 s = i;
+                while (i < n && b[i] >= "0" && b[i] <= "9") i++;
+                if (i == s) revert MalformedJson(i);
+            }
+            return i;
         }
-        if (i < n && b[i] == ".") {
-            i++;
-            uint256 s = i;
-            while (i < n && b[i] >= "0" && b[i] <= "9") i++;
-            if (i == s) revert MalformedJson(i);
-        }
-        if (i < n && (b[i] == "e" || b[i] == "E")) {
-            i++;
-            if (i < n && (b[i] == "+" || b[i] == "-")) i++;
-            uint256 s = i;
-            while (i < n && b[i] >= "0" && b[i] <= "9") i++;
-            if (i == s) revert MalformedJson(i);
-        }
-        return i;
     }
 
     function _lit(bytes memory b, uint256 i, bytes memory w) private pure returns (uint256) {
-        if (i + w.length > b.length) revert MalformedJson(i);
-        for (uint256 k = 0; k < w.length; k++) {
-            if (b[i + k] != w[k]) revert MalformedJson(i + k);
+        unchecked {
+            if (i + w.length > b.length) revert MalformedJson(i);
+            for (uint256 k = 0; k < w.length; k++) {
+                if (b[i + k] != w[k]) revert MalformedJson(i + k);
+            }
+            return i + w.length;
         }
-        return i + w.length;
     }
 
     function _isJobIdKey(bytes memory b, uint256 s) private pure returns (bool) {
-        return b[s] == "j" && b[s + 1] == "o" && b[s + 2] == "b" && b[s + 3] == "I" && b[s + 4] == "d";
+        bool matched;
+        assembly ("memory-safe") {
+            matched := eq(and(mload(add(add(b, s), 5)), 0xffffffffff), 0x6a6f624964)
+        }
+        return matched;
     }
 
     function _isHex(bytes1 c) private pure returns (bool) {
@@ -242,21 +255,27 @@ library ResultProof {
 
     /// @dev 8-4-4-4-12 hex with dashes.
     function _isUuid(bytes memory b, uint256 s) private pure returns (bool) {
-        for (uint256 k = 0; k < ID_LENGTH; k++) {
-            bytes1 c = b[s + k];
-            if (k == 8 || k == 13 || k == 18 || k == 23) {
-                if (c != "-") return false;
-            } else if (!_isHex(c)) {
-                return false;
+        unchecked {
+            for (uint256 k = 0; k < ID_LENGTH; k++) {
+                bytes1 c = b[s + k];
+                if (k == 8 || k == 13 || k == 18 || k == 23) {
+                    if (c != "-") return false;
+                } else if (!_isHex(c)) {
+                    return false;
+                }
             }
+            return true;
         }
-        return true;
     }
 
-    function _eq(bytes memory b, uint256 x, uint256 y, uint256 len) private pure returns (bool) {
-        for (uint256 k = 0; k < len; k++) {
-            if (b[x + k] != b[y + k]) return false;
+    function _sameId(bytes memory b, uint256 x, uint256 y) private pure returns (bool) {
+        bool matched;
+        assembly ("memory-safe") {
+            let left := add(add(b, 32), x)
+            let right := add(add(b, 32), y)
+            // Two overlapping words cover the 36-byte ID without reading past either value.
+            matched := and(eq(mload(left), mload(right)), eq(mload(add(left, 4)), mload(add(right, 4))))
         }
-        return true;
+        return matched;
     }
 }

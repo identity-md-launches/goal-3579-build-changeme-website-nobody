@@ -362,7 +362,7 @@ contract ChangemeAddTest is Test {
         assertEq(storedRound, round);
         assertEq(storedSlot, slot);
         assertEq(storedMessage, message);
-        (address author, string memory roundMessage) = game.messageAt(round, slot - 1);
+        (address author, string memory roundMessage) = game.messageAt(round, slot);
         assertEq(author, user);
         assertEq(roundMessage, message);
     }

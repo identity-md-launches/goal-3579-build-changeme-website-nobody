@@ -215,6 +215,10 @@ contract ChangemeHostileTest is Test {
     }
 
     function _success(bytes32 id) private {
+        intake.complete(id, 0, keccak256(PROOF), "ipfs://result", abi.encode(id, keccak256(PROOF), "ipfs://result"));
+    }
+
+    function _staleSuccess(bytes32 id) private {
         vm.prank(address(intake));
         game.onResult(id, keccak256(PROOF), "ipfs://result");
     }
@@ -496,7 +500,7 @@ contract ChangemeHostileTest is Test {
             assertEq(game.currentRound(), round);
             if (round == 2) {
                 _failure(previous);
-                _success(previous);
+                _staleSuccess(previous);
                 assertEq(game.currentRound(), 2);
                 assertEq(game.lastSuccessfulRound(), skipFirst ? 0 : 1);
             }

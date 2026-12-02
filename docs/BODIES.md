@@ -23,6 +23,7 @@ job ID bytes can be embedded verbatim as JSON string contents.
 | Empty-parent retry after a success | `job.continue@job-1` | `true` | original round's proof-derived parent |
 | Explicit-parent retry before any success | `job.continue@job-1` | `"made-by-chat"` | supplied ID |
 | Explicit-parent retry after a success | `job.continue@job-1` | `true` | supplied ID |
+| Delayed proof recovery after a success | `job.continue@job-1` | `true` | supplied original ID |
 
 `encodeRetry(round, messages, hasSuccess, originalParent, overrideParent)` uses the
 original round parent when the override is empty. The engine supplies the same round,
@@ -36,11 +37,8 @@ zero or a message count outside one to five.
 
 An explicit retry parent is scoped to the current attempt. Empty retries use the
 round's original order even after an explicit attempt. Replaying a previous explicit
-attempt requires the caller to supply its parent again. If “repeats the order”
-is intended to mean replaying the latest attempt, release must resolve that
-interpretation with the requirement to never store the explicit parent. The
-`retry(parent)` interface supplies no ID on an empty call, and the engine cannot
-retrieve past calldata or event bodies onchain.
+attempt requires the caller to supply its parent again. The initial proof recovery
+order sets the original parent and uses the same encoder as a normal continuation.
 
 ## Check receipts
 
@@ -59,12 +57,14 @@ curl -sS -H 'Content-Type: application/json' --data-binary @test/body/receipts/o
 | `explicit-before-success` | 200 | No blockers for a public parent with no IMD-hosted site in the checker summary |
 | `explicit-before-success-hosted-parent` | 200 | Blocked because the parent already has the `plain-page-test` site name and requires `ipfs: true` |
 | `explicit-after-success` | 200 | No blockers |
+| `recovery` | 200 | No blockers for the four-message continuation example |
 
 Empty retries reproduce the `open` or `continue` fixture byte for byte and share
 their receipts. `BodyFixtures.sol` embeds all five input objects. The Solidity
 tests compare the exact body bytes offline and require no fixture file permissions.
 They also cover the ASCII alphabet, message bounds, malformed parents, slot order,
 skipped initial rounds and the maximum round number.
+The recovery input and its result are recorded in [the repair report](../audit/repairs/REPORT.md).
 
 ## Release gate
 
