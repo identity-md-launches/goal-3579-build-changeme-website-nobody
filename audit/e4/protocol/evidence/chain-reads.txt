@@ -1,0 +1,20 @@
+Read-only mainnet calls made by the e4 protocol review (public RPC https://ethereum-rpc.publicnode.com), 2026-12-02.
+No transaction was sent and no order was placed.
+
+$ cast block-number
+26540270
+
+$ cast call --block 26540270 0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e 'resolver(bytes32)(address)' 0xc6b13660620ed6a877c2494c7be2cdfdd507666f344d3c004656e51cb7fe5fc8
+0x0000000000000000000000000000000000000000
+
+$ cast call --block 26540270 0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e 'owner(bytes32)(address)' 0xc6b13660620ed6a877c2494c7be2cdfdd507666f344d3c004656e51cb7fe5fc8
+0x0000000000000000000000000000000000000000
+
+$ cast namehash made-by-chat.identitymd.eth
+0xc6b13660620ed6a877c2494c7be2cdfdd507666f344d3c004656e51cb7fe5fc8   (equals VersionCids.VERSION_NODE)
+
+$ cast call --block 26540270 0xa43e6f75ee006411f79ac1c84120606c2330de82 'callbackGas()(uint64)'
+200000
+
+$ cast keccak "$(cast code --block 26540270 0xa43e6f75ee006411f79ac1c84120606c2330de82)"
+0xdf76139e1b7dfe05bdf55e48e65076e4763a40d470fcf5da58034a488e30bdaf   (equals IntakeMainnetCode.RUNTIME_CODEHASH used by the real-Intake tests)

@@ -1,0 +1,10 @@
+[PASS] test/audit-lifecycle/AuditLifecycle.t.sol:AuditLifecycleTest :: test_Check_ColdResultCallbackGas()
+[PASS] test/audit-lifecycle/AuditLifecycle.t.sol:AuditLifecycleTest :: test_Check_MaxProofOrderGas()
+[PASS] test/audit-lifecycle/AuditLifecycle.t.sol:AuditLifecycleTest :: test_Check_MinimumDeliveringStipend()
+[PASS] test/audit-lifecycle/AuditLifecycle.t.sol:AuditLifecycleTest :: test_LC01_ConflictingNestedJobIdStaysLocked()
+[PASS] test/audit-lifecycle/AuditLifecycle.t.sol:AuditLifecycleTest :: test_LC01_MissingJobIdStaysLocked()
+[PASS] test/audit-lifecycle/AuditLifecycle.t.sol:AuditLifecycleTest :: test_LC01_NormalProofOrderRemainsAvailableAfterRecoveryOpens()
+[PASS] test/audit-lifecycle/AuditLifecycle.t.sol:AuditLifecycleTest :: test_LC01_OverCapResultStaysLocked()
+[PASS] test/audit-lifecycle/AuditLifecycle.t.sol:AuditLifecycleTest :: test_LC01_OversizedResultOrders()
+[PASS] test/audit-lifecycle/AuditLifecycle.t.sol:AuditLifecycleTest :: test_LC01_UnavailableResultNeedsTheHashedBytes()
+forge-test: 9 passed, 0 failed, 0 skipped

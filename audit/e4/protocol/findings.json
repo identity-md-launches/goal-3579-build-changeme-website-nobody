@@ -1,0 +1,285 @@
+{
+  "reviewedCommit": "10dba94ca842e283284bfc1685a60e59b873b7f8",
+  "sourceHash": "45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7",
+  "sourceHashMethod": "changeme-source-v1 per tools/README.md over src, lib, foundry.toml, remappings.txt, tools/solc at reviewedCommit (raw Git blobs). Equal to the hash audit/e4/site recorded for 723bb76; differs from 811385172aa8... recorded by audit/final, website-evidence, intake-evidence and publication-evidence (pre proof-fix/publication-fix source).",
+  "reviewer": "Independent e4 protocol review session (target review-protocol, batch changeme-remediation-e4)",
+  "independent": true,
+  "independence": "This session authored no implementation, repair, evidence or earlier audit artifact and changed only audit/e4/protocol/** and test/audit-e4-protocol/**. It read the integrated source directly and re-derived each status from source and its own tests, not from repair reports. Limits: independence is by task/session separation only; other e4 workers may be instances of the same AI system, and no human reviewer identity is attested. No browser, wallet, paid order or deployment was exercised.",
+  "deploymentReady": false,
+  "goalBinding": "The original changeme goal remains binding: never deploy with an open finding. This report completes a review; it grants no permission to deploy.",
+  "toolchain": "forge 1.8.3 (cae51ad), vendored solc 0.8.28 tools/solc/solc-linux-amd64-v0.8.28, foundry.toml defaults (optimizer 200, cancun), fuzz runs 256, env -i HOME PATH, forge clean before the full run.",
+  "checks": [
+    {"command": "python3 (tools/README.md changeme-source-v1 recipe) HEAD", "outcome": "45455d738dc3859a230c64b8218889f4f61a00acecfd9c53172021b140f4b7b7 at 10dba94ca842e283284bfc1685a60e59b873b7f8."},
+    {"command": "forge clean && env -i HOME=$HOME PATH=$PATH sh tools/forge-test.sh", "outcome": "284 passed, 0 failed, 0 skipped (272 pre-existing + 12 new). evidence/full-suite.txt."},
+    {"command": "sh tools/forge-test.sh --match-path 'test/audit-e4-protocol/*.t.sol'", "outcome": "12 passed, 0 failed. Passing reproductions demonstrate OPEN defects LC-01, LC-02, LC-04, LC-08, E4P-01 and the RC-01 closure. evidence/tests-audit-e4-protocol.txt."},
+    {"command": "sh tools/forge-test.sh --match-path 'test/rules-{add,callbacks,hostile,recovery}/*.t.sol' (one run each)", "outcome": "15, 21, 16, 9 passed; 0 failed. evidence/tests-rules-*.txt."},
+    {"command": "sh tools/forge-test.sh --match-path 'test/{version,proof,body,intake}/*.t.sol' (one run each)", "outcome": "ENS/CID 44, proof 31, body 16, intake 78 passed; 0 failed. evidence/tests-*.txt."},
+    {"command": "sh tools/forge-test.sh --match-path 'test/{audit-final,audit-lifecycle,audit-recheck}/*.t.sol' (one run each)", "outcome": "4, 9, 6 passed; 0 failed. evidence/tests-audit-*.txt."},
+    {"command": "forge test --match-path 'test/audit-e4-protocol/*.t.sol' --match-test 'Stipend|200k' -vv", "outcome": "Real Intake bytecode: complete + cold onResult with 300-byte URI 203609 gas total, delivered, URI cut to 128; minimum delivering stipend 135179 (cold, 128-byte URI). evidence/gas.txt."},
+    {"command": "forge build --offline --use tools/solc/solc-linux-amd64-v0.8.28 --sizes src/Changeme.sol", "outcome": "Changeme runtime 24528 B (margin 48), initcode 25004 B. evidence/size.txt."},
+    {"command": "cast block-number; cast call ENS registry resolver/owner(namehash made-by-chat.identitymd.eth); cast call Intake callbackGas(); cast keccak $(cast code Intake)", "outcome": "Block 26540270: resolver 0x0, owner 0x0; callbackGas 200000; Intake runtime keccak 0xdf76139e...bdaf equals the embedded IntakeMainnetCode. evidence/chain-reads.txt."},
+    {"command": "forge fmt --check test/audit-e4-protocol/AuditE4Protocol.t.sol", "outcome": "Pass."},
+    {"command": "node tools/check-audit.mjs audit/e4/protocol/findings.json", "outcome": "Pass; structure only, open findings included."}
+  ],
+  "findings": [
+    {
+      "id": "LC-01",
+      "severity": "High",
+      "title": "Unusable or unavailable proof permanently locks an unordered round and its contributions",
+      "location": "src/Changeme.sol:100-115,137-143; src/proof/ResultProof.sol:34-41,138",
+      "status": "open (partially repaired)",
+      "impact": "After a success, the fifth or pushed message and recoverProof both require the exact raw result.json hashing to the stored resultHash, at most 32768 bytes, with exactly one consistent jobId. If those bytes are unavailable, larger than 32 KiB, missing jobId or carry a conflicting jobId, the round can never be ordered, timed out, retried or skipped; up to four ceil(price/5) contributions stay in the contract with no exit, and the site is frozen forever.",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path 'test/audit-e4-protocol/*.t.sol' --match-test 'test_E4_LC01_'",
+        "sh tools/forge-test.sh --match-path 'test/audit-lifecycle/*.t.sol' --match-test 'test_LC01_'"
+      ],
+      "evidence": [
+        "test_E4_LC01_UnavailableProofHoldsContributionsIndefinitely: 3650 days later add/recoverProof/markTimedOut/retry/skip all revert, roundRequestId(2)==0, 560 IMD-units held.",
+        "test_E4_LC01_AuthenticOverCapResultLocks: authentic 32769-byte result reverts ProofTooLarge in add and recoverProof.",
+        "Repaired part retested: whitespace and 16-32 KiB authentic results order (test_LC01_OversizedResultOrders, test_LC01_LargeWhitespaceProofOrders, fuzz in testFuzz_E4_RC01_RecoveryAndNormalOrderAgree).",
+        "Real 754-byte build-website result is well under the cap (test_E4_LC10_RealBuildWebsiteResultOrdersContinuation); no continuation-result sample exists to show a nested parent jobId never appears."
+      ],
+      "recommendation": "Requester decision needed on a conforming liveness path (e.g. timed release/refund or ordering without proof) that does not reintroduce parent substitution; and a guaranteed raw-result availability path in the site. Retest after repair.",
+      "history": "audit/lifecycle -> audit/final (open High) -> audit/e4/proof-repair (partially fixed). Not downgraded.",
+      "blocksReadiness": true
+    },
+    {
+      "id": "LC-02",
+      "severity": "Low",
+      "title": "Intake stipend and one-shot delivery are an external liveness dependency",
+      "location": "src/Changeme.sol:179-221,232-247; verified Intake complete/setCallbackGas (src/intake/IIntake.sol:18-22)",
+      "status": "open",
+      "impact": "Intake's owner can lower callbackGas with no floor and the writer delivers once. Below about 135k gas a paid success is recorded undelivered, cannot be replayed (AlreadyCompleted), times out, and a retry costs a full new price. At the specified 200000 stipend the callback fits with margin.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-e4-protocol/*.t.sol' --match-test 'test_E4_LC02_'",
+      "evidence": [
+        "Against the verified mainnet runtime (keccak 0xdf76139e...bdaf): 200k delivers a cold 300-byte-URI success; minimum delivering stipend 135179; at 100000 the success is lost and the retrier pays OPEN_PRICE again (payee receives 2x).",
+        "Live callbackGas 200000 at block 26540270 (evidence/chain-reads.txt).",
+        "test_LC02_* tests cited by audit/final and audit/e4/intake-evidence no longer exist in the tree (see E4P-03); replaced here."
+      ],
+      "recommendation": "Needs an Intake-side guarantee (stipend floor, stored outcome or redelivery) or an explicit requester decision; it is not resolved by assuming the service behaves.",
+      "history": "audit/lifecycle -> audit/final (open Low) -> e4 intake-evidence/callback-repair (open). Not downgraded.",
+      "blocksReadiness": true
+    },
+    {
+      "id": "LC-03",
+      "severity": "Low",
+      "title": "Eligible retry or skip supersedes a late callback",
+      "location": "src/Changeme.sol:150-171,179-185",
+      "status": "resolved (explicit goal rule)",
+      "impact": "A late success counts until a retry or skip, as the goal states; afterwards it is ignored.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/rules-callbacks/*.t.sol' --match-test 'test_Late'",
+      "evidence": "test_LateResultBeforeRetryOrSkipCounts, test_LateFailureBeforeRetryCountsButKeepsSkipClock, test_LateCallbackAfterRetryIsIgnored, test_LateCallbackAfterSkipIsIgnored pass at 10dba94; source onResult returns early when r.requestId != requestId.",
+      "history": "Carried from audit/final; retested.",
+      "blocksReadiness": false
+    },
+    {
+      "id": "LC-04",
+      "severity": "Low",
+      "title": "Intake does not bind success arguments to the completing request",
+      "location": "src/Changeme.sol:179-191; verified Intake complete (success path forwards writer args verbatim)",
+      "status": "open",
+      "impact": "After the live attempt is completed without delivery, the Intake writer can complete a superseded attempt with success args naming the live id; Changeme accepts and stores that resultHash (the next proof anchor). The failure path is bound by Intake (FailureArgsMismatch); the success path is not.",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path 'test/audit-e4-protocol/*.t.sol' --match-test 'test_E4_LC04_'",
+        "sh tools/forge-test.sh --match-path 'test/audit-recheck/*.t.sol' --match-test 'test_RC_LC04'"
+      ],
+      "evidence": [
+        "test_E4_LC04_RealIntakeResidual reproduces on the real mainnet bytecode (previously mock-only): stored resultHash == keccak256('wrong').",
+        "Merits: the goal makes Intake the only caller, and the writer can already set any hash at the live request's first completion, so the incremental power is re-asserting a result after an undelivered completion. That bounds severity at Low but is not a fix; there is no contract-side binding and no requester waiver."
+      ],
+      "recommendation": "Needs Intake-side binding of success args to the completing id, or an explicit requester decision recorded in the repo.",
+      "history": "audit/lifecycle -> audit/final (open Low) -> e4 callback-repair (no source change, open). Not downgraded.",
+      "blocksReadiness": true
+    },
+    {
+      "id": "LC-05",
+      "severity": "Informational",
+      "title": "Failure state cleared on success and retry",
+      "location": "src/Changeme.sol:197-205,290-294",
+      "status": "resolved",
+      "impact": "Repaired earlier; source still clears failedAt/failStatus/failReason/uriLength on retry and failure fields on success.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/rules-callbacks/*.t.sol'",
+      "evidence": "Source inspection at 10dba94; callback suite 21/21.",
+      "history": "Carried from audit/final.",
+      "blocksReadiness": false
+    },
+    {
+      "id": "LC-06",
+      "severity": "Informational",
+      "title": "Proof before first success rejected explicitly",
+      "location": "src/Changeme.sol:102",
+      "status": "resolved",
+      "impact": "UnexpectedProof is still raised when a proof is sent before any success.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/rules-add/*.t.sol'",
+      "evidence": "Source inspection at 10dba94; rules-add 15/15.",
+      "history": "Carried from audit/final.",
+      "blocksReadiness": false
+    },
+    {
+      "id": "LC-07",
+      "severity": "Informational",
+      "title": "Add on a failed round reports RoundFailed",
+      "location": "src/Changeme.sol:95",
+      "status": "resolved",
+      "impact": "Unchanged and correct.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/rules-add/*.t.sol'",
+      "evidence": "Source inspection at 10dba94.",
+      "history": "Carried from audit/final.",
+      "blocksReadiness": false
+    },
+    {
+      "id": "LC-08",
+      "severity": "Informational",
+      "title": "Specified pre-success retry body with a hosted parent is rejected by the live checker",
+      "location": "src/Changeme.sol:150-159; src/body/OrderBody.sol:34-52",
+      "status": "open",
+      "impact": "Before the first success, retry(36-byte id) orders job.continue with ipfs \"made-by-chat\" and takes the full continuation price; /requests/check rejected that body for a hosted parent (invalid_input: send ipfs: true). The retrier can pay for an attempt the service refuses. The source follows the goal text; the conflict is between the goal and the service.",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path 'test/audit-e4-protocol/*.t.sol' --match-test 'test_E4_LC08_'",
+        "audit/e4/publication-evidence/evidence/request-checks.json (override-before-success-hosted)"
+      ],
+      "evidence": [
+        "test_E4_LC08_PreSuccessOverrideBody: body contains '\"ipfs\":\"made-by-chat\",\"parentJobId\":\"<id>\"', originalParent(1) stays empty, retrier balance 0; a later empty retry reverts to job.open.",
+        "Service rejection taken from e4 publication evidence (HTTP 200 invalid_input); not re-sent by this review."
+      ],
+      "recommendation": "Requester decision on the pre-success override (forbid it, or accept ipfs:true for hosted parents), then recheck every variant at /requests/check.",
+      "history": "audit/lifecycle -> audit/final (open) -> e4 publication-evidence (open). Severity kept.",
+      "blocksReadiness": true
+    },
+    {
+      "id": "LC-09",
+      "severity": "Informational",
+      "title": "Public message slots match cards and events",
+      "location": "src/Changeme.sol:417-421",
+      "status": "resolved",
+      "impact": "One-based slots unchanged.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/rules-add/*.t.sol'",
+      "evidence": "Source inspection at 10dba94.",
+      "history": "Carried from audit/final.",
+      "blocksReadiness": false
+    },
+    {
+      "id": "LC-10",
+      "severity": "Medium",
+      "title": "Real build-website continuation by Changeme remains unverified",
+      "location": "src/proof/ResultProof.sol:34-140; src/body/OrderBody.sol:34-52; future site proof fetch",
+      "status": "open (format part verified)",
+      "impact": "The real result format is now proven, but no project opened by Changeme, no contract-paid job.continue, no continuation result shape and no site retrieval of the exact raw bytes exist. A continuation result carrying a nested jobId for its parent would trigger LC-01.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-e4-protocol/*.t.sol' --match-test 'test_E4_LC10_'",
+      "evidence": [
+        "test_E4_LC10_RealBuildWebsiteResultOrdersContinuation: the 754-byte fixture audit/e4/website-evidence/fixtures/83037b2a-result.json hashes to 0xf8f7052c...64e4, the resultHash in fixtures/completed-log.json; parent 83037b2a-00ec-4f10-9019-d80d9ac76f6d; body ends '\"ipfs\":true,\"parentJobId\":\"83037b2a-...\"}'.",
+        "website-evidence: the sample project's payer is an EOA; continuation checked only at /requests/check."
+      ],
+      "recommendation": "After an authorized deployment path exists: a Changeme-owned first build, a contract-paid continuation, a continuation result sample, and site proof retrieval evidence.",
+      "history": "audit/lifecycle -> audit/final (open Medium) -> e4 website-evidence (open). Not downgraded.",
+      "blocksReadiness": true
+    },
+    {
+      "id": "CONFORMANCE-001",
+      "severity": "Medium",
+      "title": "No live ENS contenthash or validated per-round publication",
+      "location": "src/version/VersionCids.sol:98-133; src/Changeme.sol:173-177,262-266; made-by-chat.identitymd.eth",
+      "status": "open",
+      "impact": "At block 26540270 made-by-chat.identitymd.eth has no owner and no resolver, so no version CID or card image can be produced or validated. First-build absence is unfinished delivery, not a resolution; whether and how fast the service publishes this name is unproven and directly decides E4P-01.",
+      "reproduction": "cast call --block 26540270 --rpc-url https://ethereum-rpc.publicnode.com 0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e 'resolver(bytes32)(address)' 0xc6b13660620ed6a877c2494c7be2cdfdd507666f344d3c004656e51cb7fe5fc8",
+      "evidence": [
+        "evidence/chain-reads.txt: resolver 0x0, owner 0x0; namehash equals VERSION_NODE.",
+        "ENS/CID suite 44/44 including bounded 60,000-gas read, reverting/gas-burning/huge resolvers never block ordering.",
+        "Stale-CID misattribution repaired by publication-fix via the latch, which introduces E4P-01."
+      ],
+      "recommendation": "Publish/verify the name and per-round CIDs/cards with real ordering, save and delayed-publication timing.",
+      "history": "audit/conformance -> audit/final (open Medium) -> e4 publication-evidence (open). Not downgraded.",
+      "blocksReadiness": true
+    },
+    {
+      "id": "REPAIR-SIZE",
+      "severity": "High",
+      "title": "Runtime size within EIP-170",
+      "location": "src/Changeme.sol compiled runtime",
+      "status": "resolved (retested)",
+      "impact": "Runtime 24528 B, 48 B margin. Any repair of the open findings can regress deployability.",
+      "reproduction": "forge build --offline --use tools/solc/solc-linux-amd64-v0.8.28 --sizes src/Changeme.sol",
+      "evidence": "evidence/size.txt: runtime 24,528, initcode 25,004.",
+      "history": "Carried from audit/final (24535 then); retested.",
+      "blocksReadiness": false
+    },
+    {
+      "id": "RC-01",
+      "severity": "Medium",
+      "title": "Whitespace bypassed recovery jobId selection",
+      "location": "src/Changeme.sol:137-143; src/proof/ResultProof.sol:34-140",
+      "status": "resolved (retested)",
+      "impact": "recoverProof(bytes) now calls the same ResultProof.verifyAndExtract against the same stored resultHash as add, so recovery cannot select a different parent than a normal order.",
+      "reproduction": [
+        "sh tools/forge-test.sh --match-path 'test/audit-e4-protocol/*.t.sol' --match-test 'testFuzz_E4_RC01_'",
+        "sh tools/forge-test.sh --match-path 'test/audit-final/*.t.sol' --match-test 'RC01'"
+      ],
+      "evidence": [
+        "testFuzz_E4_RC01_RecoveryAndNormalOrderAgree (256 runs): space/tab/LF/CR runs around ':', escaped key 'job\\u0049d', compact decoy parentJobId and a 'jobId' string value; normal order and recovery both store and order parent JOB_A, never the decoy.",
+        "Source: single code path at Changeme.sol:109 and :142; decoded key/value comparison ResultProof.sol:88-97,119."
+      ],
+      "history": "audit/recheck -> audit/final (open Medium) -> e4 proof-repair (proposed fixed) -> closed here by independent retest.",
+      "blocksReadiness": false
+    },
+    {
+      "id": "FINAL-SITE-01",
+      "severity": "High",
+      "title": "Required static website and browser/wallet conformance unavailable",
+      "location": "changeme.imd.site; docs/FRONTEND.md; audit/e4/site",
+      "status": "open (not retested; outside protocol scope)",
+      "impact": "Carried unchanged from audit/final and audit/e4/site: no delivered site, proof attachment, exact approvals or lock/retry/skip UI can be verified.",
+      "reproduction": "audit/final/check-sites.py; audit/e4/site/acceptance.json (SITE-01..18 pending)",
+      "evidence": "audit/e4/site/REPORT.md lists it open; this review did not exercise a browser.",
+      "history": "audit/final -> audit/e4/site (open).",
+      "blocksReadiness": true
+    },
+    {
+      "id": "E4P-01",
+      "severity": "Medium",
+      "title": "One early order permanently disables version CIDs and card images",
+      "location": "src/Changeme.sol:50,173-177,262-266; src/version/VersionCids.sol:121-133",
+      "status": "open (new)",
+      "impact": "If any order happens while ENS does not yet show a new CID for the last success (publication lag after onResult, a missed publication, a build whose contenthash did not change, or any paying user pushing right after a success), _versionHistoryAmbiguous latches true forever. save() and later orders never store a CID again, so the goal's version CID and ipfs://{CID}/cards/{ROUND}.png images are lost for every future round. Combined with CONFORMANCE-001 (name not yet published) this is likely on round 2.",
+      "reproduction": "sh tools/forge-test.sh --match-path 'test/audit-e4-protocol/*.t.sol' --match-test 'test_E4P01_'",
+      "evidence": [
+        "test_E4P01_PublicationLagPermanentlyDisablesVersions: after one early order, five successes with fresh CIDs leave lastVersionRound 0 and tokenURI unchanged.",
+        "test_E4P01_UnchangedContenthashLatches: unchanged contenthash at the next order latches after round 1 was stored.",
+        "test_E4P01_Control_TimelyPublicationStoresVersions: same flow with timely ENS stores rounds 1 and 2.",
+        "audit/e4/publication-repair/REPORT.md records this as a limitation but no finding ID tracked it; test/rules-hostile test_LatePreviousPublicationKeepsAmbiguousCardsOnchain asserts it as intended."
+      ],
+      "recommendation": "Needs a design that keeps round attribution without a permanent latch (e.g. bind a CID to a round by evidence the service publishes, or allow later unambiguous rounds to resume), or a requester decision. Retest with CONFORMANCE-001.",
+      "blocksReadiness": true
+    },
+    {
+      "id": "E4P-02",
+      "severity": "Low",
+      "title": "Exported ABI still declares recoverProof(bytes,uint256)",
+      "location": "docs/ABI.json:462-476 vs src/Changeme.sol:137",
+      "status": "open (owned by handoff target)",
+      "impact": "A site built from docs/ABI.json calls a non-existent selector, so proof recovery fails from the frontend.",
+      "reproduction": "grep -n -A14 '\"recoverProof\"' docs/ABI.json",
+      "evidence": "ABI inputs are proof:bytes and at:uint256; source takes only bytes proof. Also recorded by audit/e4/site/REPORT.md and proof-repair REPORT.md.",
+      "recommendation": "Regenerate docs/ABI.json from the reviewed build.",
+      "blocksReadiness": true
+    },
+    {
+      "id": "E4P-03",
+      "severity": "Informational",
+      "title": "Cited LC-02 reproductions are missing from the tree",
+      "location": "audit/final/findings.json LC-02; audit/e4/intake-evidence/findings.json LC-02; test/audit-lifecycle/AuditLifecycle.t.sol",
+      "status": "resolved (reproduction restored in test/audit-e4-protocol)",
+      "impact": "test_LC02_VerifiedIntakeDeliversColdResultAt150k and test_LC02_DeliversAtReducedStipendAndRetainsTimeoutFallback no longer exist, so the cited LC-02 evidence was not reproducible at this commit.",
+      "reproduction": "grep -rn 'test_LC02_' test/",
+      "evidence": "grep returns nothing; test_E4_LC02_* added here against the real Intake runtime.",
+      "blocksReadiness": false
+    }
+  ],
+  "unresolved": ["LC-01", "LC-02", "LC-04", "LC-08", "LC-10", "CONFORMANCE-001", "FINAL-SITE-01", "E4P-01", "E4P-02"],
+  "closedThisReview": ["RC-01"],
+  "files": [
+    "audit/e4/protocol/REPORT.md",
+    "audit/e4/protocol/findings.json",
+    "audit/e4/protocol/evidence/*",
+    "test/audit-e4-protocol/AuditE4Protocol.t.sol"
+  ]
+}

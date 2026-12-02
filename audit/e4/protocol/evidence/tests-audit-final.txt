@@ -1,0 +1,5 @@
+[PASS] test/audit-final/AuditFinal.t.sol:AuditFinalTest :: testFuzz_RC01_WhitespaceRecoverySelectsSemanticJobId(uint8)
+[PASS] test/audit-final/AuditFinal.t.sol:AuditFinalTest :: test_LC01_LargeWhitespaceProofOrders()
+[PASS] test/audit-final/AuditFinal.t.sol:AuditFinalTest :: test_LC01_UnavailableRawBytesCannotBeReplacedByKnownJobId()
+[PASS] test/audit-final/AuditFinal.t.sol:AuditFinalTest :: test_RC01_CompactProofRecoversOnlyItsJobId()
+forge-test: 4 passed, 0 failed, 0 skipped

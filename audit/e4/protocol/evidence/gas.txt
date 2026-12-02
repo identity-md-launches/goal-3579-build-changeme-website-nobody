@@ -1,0 +1,5 @@
+[PASS] test_E4_LC02_RealIntakeDeliversColdResultAt200k() (gas: 981573)
+  real Intake complete + cold onResult (300-byte uri), gas: 203609
+[PASS] test_E4_LC02_RealIntakeLowStipendLosesPaidSuccess() (gas: 1345413)
+[PASS] test_E4_LC02_RealIntakeMinimumDeliveringStipend() (gas: 3455961)
+  real Intake minimum delivering stipend (cold, 128-byte uri): 135179

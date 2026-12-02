@@ -1,0 +1,10 @@
+[PASS] test/rules-recovery/ChangemeRecovery.t.sol:ChangemeRecoveryTest :: test_CallbackFailureSkipBoundaryAndSameWalletCanOrderNextRound()
+[PASS] test/rules-recovery/ChangemeRecovery.t.sol:ChangemeRecoveryTest :: test_DelayedTimeoutRecordingOrLateFailureUsesOriginalDeadline()
+[PASS] test/rules-recovery/ChangemeRecovery.t.sol:ChangemeRecoveryTest :: test_EmptyRetryRepeatsOpenBodyAtFullCurrentPrice()
+[PASS] test/rules-recovery/ChangemeRecovery.t.sol:ChangemeRecoveryTest :: test_LateSuccessCountsWithoutExplicitTimeoutRecording()
+[PASS] test/rules-recovery/ChangemeRecovery.t.sol:ChangemeRecoveryTest :: test_OverrideBeforeSuccessUsesNamedIpfsAndDoesNotReplaceOpenDefault()
+[PASS] test/rules-recovery/ChangemeRecovery.t.sol:ChangemeRecoveryTest :: test_ProofChecksExactBytesAndUsesNestedJobIdThenRotatesHash()
+[PASS] test/rules-recovery/ChangemeRecovery.t.sol:ChangemeRecoveryTest :: test_RetryAfterSuccessRejectsInvalidLengthsAndKeepsProofDerivedDefault()
+[PASS] test/rules-recovery/ChangemeRecovery.t.sol:ChangemeRecoveryTest :: test_SilentSkipAtTwoDaysWithoutTimeoutTransaction()
+[PASS] test/rules-recovery/ChangemeRecovery.t.sol:ChangemeRecoveryTest :: test_TimeoutBoundaryAllowsRetryAndOldCallbackCannotMutateReplacement()
+forge-test: 9 passed, 0 failed, 0 skipped

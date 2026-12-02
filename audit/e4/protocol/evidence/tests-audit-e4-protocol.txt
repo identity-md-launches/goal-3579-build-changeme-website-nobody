@@ -1,0 +1,13 @@
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolRealIntakeTest :: test_E4_LC02_RealIntakeDeliversColdResultAt200k()
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolRealIntakeTest :: test_E4_LC02_RealIntakeLowStipendLosesPaidSuccess()
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolRealIntakeTest :: test_E4_LC02_RealIntakeMinimumDeliveringStipend()
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolRealIntakeTest :: test_E4_LC04_RealIntakeResidual()
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolTest :: testFuzz_E4_RC01_RecoveryAndNormalOrderAgree(uint8,bool)
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolTest :: test_E4P01_Control_TimelyPublicationStoresVersions()
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolTest :: test_E4P01_PublicationLagPermanentlyDisablesVersions()
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolTest :: test_E4P01_UnchangedContenthashLatches()
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolTest :: test_E4_LC01_AuthenticOverCapResultLocks()
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolTest :: test_E4_LC01_UnavailableProofHoldsContributionsIndefinitely()
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolTest :: test_E4_LC08_PreSuccessOverrideBody()
+[PASS] test/audit-e4-protocol/AuditE4Protocol.t.sol:AuditE4ProtocolTest :: test_E4_LC10_RealBuildWebsiteResultOrdersContinuation()
+forge-test: 12 passed, 0 failed, 0 skipped
